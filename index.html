@@ -378,17 +378,17 @@ function allAlphaHeroes(){return HEROES.concat(ALPHA_HEROES.map(h=>({...hero(h.c
 function rosterHero(id){let h=VARIANT_HEROES.find(a=>a.id===id);return h?{...hero(h.classId),...h}:hero(id)}
 function cleanLoadout(loadout){return Object.fromEntries(HEROES.map(h=>[h.id,VARIANT_HEROES.some(a=>a.classId===h.id&&a.id===loadout?.[h.id])?loadout[h.id]:h.id]))}
 const COLLECTION_TEST={unlockCost:18,maxRank:5,rankStep:0.02};
-const GEAR_TEST={maxRank:3,craftCost:12,upgradeStep:8};
+const GEAR_TEST={maxRank:5,craftCost:12,upgradeStep:8},RUN_MATERIAL_RATE=.35/* v0.12.14 owner-approved economy: rank 3→5, run materials ×0.35, gear values ×6 */;
 const GEAR_CATALOG=[
-{id:"g_sword",name:"비취 강철검",slot:"weapon",classId:"guard",attack:.0075,defense:.05,color:"#43d9b9"},
-{id:"g_bow",name:"숲의 장궁",slot:"weapon",classId:"archer",attack:.01,color:"#92c99b"},
-{id:"g_staff",name:"별무리 지팡이",slot:"weapon",classId:"mage",attack:.01,color:"#c6a7ed"},
-{id:"g_dagger",name:"황혼의 쌍검",slot:"weapon",classId:"rogue",attack:.01,color:"#9c83de"},
-{id:"g_mace",name:"여명의 철퇴",slot:"weapon",classId:"cleric",attack:.0075,defense:.05,color:"#e8dfb4"},
-{id:"g_axe",name:"폭풍 도끼",slot:"weapon",classId:"storm",attack:.01,color:"#72d9ec"},
-{id:"g_plate",name:"철벽 흉갑",slot:"armor",defense:.2,color:"#a8c3c7"},
-{id:"g_leather",name:"숲의 경갑",slot:"armor",attack:.005,defense:.075,color:"#88b79a"},
-{id:"g_mantle",name:"비전 망토",slot:"armor",attack:.0075,defense:.05,color:"#b6a4e7"},
+{id:"g_sword",name:"비취 강철검",slot:"weapon",classId:"guard",attack:0.045,defense:0.3,color:"#43d9b9"},
+{id:"g_bow",name:"숲의 장궁",slot:"weapon",classId:"archer",attack:0.06,color:"#92c99b"},
+{id:"g_staff",name:"별무리 지팡이",slot:"weapon",classId:"mage",attack:0.06,color:"#c6a7ed"},
+{id:"g_dagger",name:"황혼의 쌍검",slot:"weapon",classId:"rogue",attack:0.06,color:"#9c83de"},
+{id:"g_mace",name:"여명의 철퇴",slot:"weapon",classId:"cleric",attack:0.045,defense:0.3,color:"#e8dfb4"},
+{id:"g_axe",name:"폭풍 도끼",slot:"weapon",classId:"storm",attack:0.06,color:"#72d9ec"},
+{id:"g_plate",name:"철벽 흉갑",slot:"armor",defense:1.2,color:"#a8c3c7"},
+{id:"g_leather",name:"숲의 경갑",slot:"armor",attack:0.03,defense:0.45,color:"#88b79a"},
+{id:"g_mantle",name:"비전 망토",slot:"armor",attack:0.045,defense:0.3,color:"#b6a4e7"},
 {id:"g_resonance",name:"공명의 핵",slot:"relic",effect:"charge",color:"#43d9b9"},
 {id:"g_bastion",name:"성벽의 성물",slot:"relic",effect:"shield",color:"#91bcc7"},
 {id:"g_chalice",name:"치유의 성배",slot:"relic",effect:"heal",color:"#e6f3bd"}
@@ -727,7 +727,7 @@ case "aurelia":heal=Math.round(heal*.75);s.shield+=5+lvl(n);break;
 case "eon":heal=Math.round(heal*.95);s.boostTurns=Math.max(s.boostTurns||0,3);break;
 case "volta":{let type=waveInfo(s.wave,s.mode,s.routeVersion,s).type;dmg=Math.round(dmg*(["boss","elite"].includes(type)?.94:.75));s.slowTurns=Math.max(s.slowTurns||0,1);break}
 case "tempest":dmg=Math.round(dmg*(waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm"?1.13:.82));s.shield+=4;break;}if(s.mode==="campaignFull"&&s.energyMode&&waveInfo(s.wave,s.mode,s.routeVersion,s).type==="elite"&&h.type==="single"&&!["fynn","kira"].includes(h.id))dmg=Math.round(dmg*1.12);if(echo){dmg=Math.round(dmg*1.22);heal=Math.round(heal*1.15)}const resonance=synergyState(s);if(resonance?.active&&resonance.pair.includes(s.selected)){if(resonance.skill)dmg=Math.round(dmg*(1+resonance.skill));if(resonance.shield)s.shield+=resonance.shield}const awakened=s.slotVersion===2&&Array.isArray(s.awakened)&&s.awakened.includes(s.selected);if(awakened){dmg=Math.round(dmg*1.12);heal=Math.round(heal*1.12)}s.hp=Math.min(100,s.hp+heal);s.enemyHp=Math.max(0,s.enemyHp-dmg);const orderBonus=grantFieldOrder(s,orderForecast);s.message=h.skill+" · "+(heal?"회복 "+heal:"피해 "+dmg);recordMission(s,"skills");recordExpeditionSkill(s);if(interrupted)s.message+=" · 보스 패턴 차단";return{name:h.skill,dmg,heal,id:s.selected,heroId:h.id,color:h.color,interrupted,...(awakened?{awakened}:{}),...(orderBonus?{orderBonus}:{}),...(enemyCountered?{enemyCountered:true}:{}),...(imprintEarned?{imprintEarned}:{})}}
-function settleRun(g){let s=g.s;if(!["win","lose"].includes(s.phase)||s.settlement)return null;let amount=Math.max(0,s.score-(s.startScore||0))*2+(s.phase==="win"?10:0);s.meta.materials+=amount;s.meta.runs++;recordMission(s,"runs");s.settlement={base:amount,demoBonus:0};return amount}
+function settleRun(g){let s=g.s;if(!["win","lose"].includes(s.phase)||s.settlement)return null;let amount=Math.round((Math.max(0,s.score-(s.startScore||0))*2+(s.phase==="win"?10:0))*RUN_MATERIAL_RATE);s.meta.materials+=amount;s.meta.runs++;recordMission(s,"runs");s.settlement={base:amount,demoBonus:0};return amount}
 function claimDemoReward(g){let s=g.s;if(!["win","lose"].includes(s.phase)||!s.settlement||s.score-(s.startScore||0)<3||s.settlement.demoBonus)return null;let amount=Math.max(2,Math.floor((s.score-(s.startScore||0))/3)*2);s.settlement.demoBonus=amount;s.meta.materials+=amount;return amount}
 function getOptions(g){if(fateMode(g.s))return fateOptions(g);let list=PERKS.filter(p=>!p.tier);for(let i=list.length-1;i>0;i--){let j=Math.floor(g.rng()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list.slice(0,3).map(p=>p.id)}
 function tick(g){let s=g.s;if(s.phase!=="battle")return null;let w=waveInfo(s.wave,s.mode,s.routeVersion,s),boss=bossPattern(s),enemy=enemyPattern(s);s.turn++;if(CHALLENGE_MODES.includes(s.challengeMode))s.challengeTicks++;s.bossEvent=null;const trigger=!!boss&&s.turn%boss.period===0,blockedPattern=trigger&&s.bossInterruptedAt===s.turn,active=trigger&&!blockedPattern; if(trigger){s.bossEvent={kind:boss.kind,action:BOSS_ACTION[boss.kind],interrupted:blockedPattern,turn:s.turn};if(blockedPattern){recordMission(s,"interrupts");s.bossMasteryInterrupted=true}}const resonance=synergyState(s);let factor=1;for(let h of HEROES){if(!s.units[h.id])continue;if(w.type==="boss"&&h.type==="single")factor+=.032*lvl(s.units[h.id]);if(w.type==="swarm"&&h.type==="swarm")factor+=.040*lvl(s.units[h.id]);if(s.mode==="campaignFull"&&s.energyMode&&w.type==="elite"&&h.type==="single")factor+=.020*lvl(s.units[h.id])}let dmg=s.enemyHp?Math.max(2,Math.round(power(s)*factor*(resonance?.active?1+(resonance.attack||0):1)*(.47+.16*g.rng())*((s.boostTurns||0)>0?1.18:1))):0;if(s.echoTurns>0)s.echoTurns--;if(s.enemyHp>0&&s.dotTurns>0){dmg+=Math.max(0,s.dotDamage||0);s.dotTurns--;if(s.dotTurns===0){dmg+=Math.max(0,s.dotBurst||0);s.dotDamage=0;s.dotBurst=0}}if(s.enemyHp>0&&s.counterPower>0){dmg+=s.counterPower;s.counterPower=0}if(active&&boss.kind==="armor")dmg=Math.max(1,Math.round(dmg*(boss.region<=3?.88:bossTacticalCounter(s,boss)?.82:.67)));if(s.boostTurns>0)s.boostTurns--;s.enemyHp=Math.max(0,s.enemyHp-dmg);let summonHeal=0;if(active&&boss.kind==="summon"&&s.enemyHp>0){summonHeal=Math.min(Math.floor(dmg*.4),Math.round(s.enemyMax*.025),s.enemyMax-s.enemyHp);if(bossTacticalCounter(s,boss))summonHeal=Math.ceil(summonHeal*.5);s.enemyHp+=summonHeal}let finisherEnergy=s.energyMode&&s.mode==="campaignFull"&&s.enemyHp===0&&dmg===0?Math.min(34,100-s.spinEnergy):0;if(s.energyMode&&(dmg>0||finisherEnergy>0))s.spinEnergy=Math.min(100,s.spinEnergy+34);let hit=0,heal=0;if(!s.enemyHp){recordMission(s,"waves");recordExpeditionWave(s);s.score=s.wave;if(s.energyMode)s.spinEnergy=Math.min(100,s.spinEnergy+20);s.gold+=(51+5*s.wave)*((waveAffix(s.wave,s.mode,s.routeVersion,s)||{}).gold||1);s.charge=Math.min(100,s.charge+12);s.message="방어 성공 · 골드 획득";if(isCampaign(s)&&s.wave%6===0){s.meta.clearedRegions=Math.max(s.meta.clearedRegions,Math.min(20,s.wave/6));if(s.wave>120)s.meta.nightmareBest=Math.max(s.meta.nightmareBest||0,s.wave/6-20);s.phase=s.wave===runLimit(s)?"win":"regionClear";s.message="지역 보스 격파 · 진행 저장"}else if(s.wave===runLimit(s))s.phase="win";else if(fateMode(s)?(s.wave%6===2||s.wave%6===4):isCampaign(s)?s.wave%6===3:s.wave%3===0||s.wave%5===0){s.phase="perk";s.fateRerolled=false;s.choices=getOptions(g)}else s.phase="clear";return{phase:s.phase,dmg,hit,heal,bossEvent:s.bossEvent,summonHeal,...(finisherEnergy?{finisherEnergy}:{})}}
@@ -995,11 +995,11 @@ let lastImpact=null;
 function emitImpact(cue,reduced,audible=true){if(!cue||cue.emitted)return;cue.emitted=true;if(audible&&typeof playImpactAudio==="function")playImpactAudio(cue);if(cue.dmg){addFx(cue.x-10,cue.y-10,"-"+cue.dmg,cue.color);let p=fx[fx.length-1];if(p){p.major=cue.major;p.strong=cue.major||cue.interrupted;p.life=cue.major?36:24;p.vy=cue.major?-1.4:-.8}if(!reduced)for(let i=0;i<(cue.major?18:7);i++){addFx(cue.x,cue.y,"",cue.color,"spark");let p=fx[fx.length-1],angle=i*2.399;p.vx=Math.cos(angle)*(cue.major?4.0:2.1);p.vy=Math.sin(angle)*(cue.major?4.0:2.1);p.life=cue.major?18:12}}if(cue.skill&&typeof showSkillImpact==="function")showSkillImpact(cue);if(cue.hit)addFx(42,245,"-"+cue.hit,"#ed9282");if(fx.length>100)fx.splice(0,fx.length-100)}
 
 function enemyLayout(s,hp=s.enemyHp,preview=false){
- const w=waveInfo(s.wave,s.mode,s.routeVersion,s),total=w.type==="boss"?8:w.type==="elite"?10:w.type==="swarm"?18:12; /* v0.12.7: a horde, not a handful (visual only: each sprite = a slice of wave HP) */
+ const w=waveInfo(s.wave,s.mode,s.routeVersion,s),total=w.type==="boss"?14:w.type==="elite"?16:w.type==="swarm"?30:20; /* v0.12.15 owner: "적이 더 많이 몰려왔으면" (visual only: each sprite = a slice of wave HP) */
  const ratio=preview?1:Math.max(0,Math.min(1,hp/(s.enemyMax||1))),n=Math.ceil(total*ratio),approach=preview?0:Math.min(47,s.turn*2.1);
  return Array.from({length:n},(_,i)=>{
    const boss=(w.type==="boss"||w.type==="elite")&&i===0,role=boss?(w.type==="boss"?3:2):w.type==="swarm"?1:0;
-   const size=boss?(role===3?105:78):42,x=boss?180:32+(i%6)*59+(Math.floor(i/6)%2)*28;
+   const size=boss?(role===3?105:78):36,x=boss?180:32+(i%6)*59+(Math.floor(i/6)%2)*28;
    const y=(boss?150:114+Math.floor(i/4)*29+((i*17)%19))+approach;
    return {i,x,y,size,role,region:w.region||1,boss,ratio};
  });
@@ -4415,7 +4415,7 @@ body:not(.ffBand).ffBattleOn #ffCoach{top:auto!important;bottom:6px!important}
   const room=bottom-top;let bossTop=top+(coachOn?coachH+4:0);if(bossTop+26>bottom)bossTop=Math.max(top,bottom-26);
   document.documentElement.style.setProperty("--ffBandTop",top+"px");document.documentElement.style.setProperty("--ffBossTop",bossTop+"px");
   document.body.classList.toggle("ffBand",room>=30)}
- setInterval(place,150);addEventListener("resize",place);
+ setInterval(place,150);if(typeof addEventListener==="function")addEventListener("resize",place);
 }catch(e){console.error("layout_v01212",e)}})();
 
 </script><script>
@@ -4432,12 +4432,12 @@ body:not(.ffBand).ffBattleOn #ffCoach{top:auto!important;bottom:6px!important}
  const sq=(c,x,y,s,col)=>{c.fillStyle=col;c.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s)};
  // ---------- hero attacks: replaces the shared tracer ----------
  if(typeof tracer==="function"){
-  tracer=function(c,id,x,y,tx,ty,t,color){const col=COL[id]||color;c.save();c.lineCap="round";const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
-   if(id==="guard"){c.strokeStyle=col;c.lineWidth=5;c.beginPath();c.arc(tx,ty,16+t*10,-2.5+t*1.4,-.9+t*1.4);c.stroke();if(t>.7){const k=(t-.7)/.3;c.globalAlpha=1-k;c.lineWidth=2;c.beginPath();c.arc(tx,ty,10+k*22,0,7);c.stroke()}}
+  tracer=function(c,id,x,y,tx,ty,t,color){const col=COL[id]||color;c.save();c.lineCap="round";c.shadowColor=col;c.shadowBlur=10;c.scale&&0;const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+   if(id==="guard"){c.strokeStyle=col;c.lineWidth=7;c.beginPath();c.arc(tx,ty,16+t*10,-2.5+t*1.4,-.9+t*1.4);c.stroke();if(t>.7){const k=(t-.7)/.3;c.globalAlpha=1-k;c.lineWidth=2;c.beginPath();c.arc(tx,ty,10+k*22,0,7);c.stroke()}}
    else if(id==="archer"){for(let k=0;k<3;k++){const tt=Math.max(0,Math.min(1,t*1.25-k*.12));if(tt<=0)continue;const off=(k-1)*6,xx=x+dx*tt-uy*off,yy=y+dy*tt+ux*off;c.globalAlpha=.4;c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(xx-ux*18,yy-uy*18);c.lineTo(xx,yy);c.stroke();c.globalAlpha=1;sq(c,xx,yy,3,col)}}
-   else if(id==="mage"){const arc=Math.min(46,len*.35),xx=x+dx*t,yy=y+dy*t-Math.sin(Math.PI*t)*arc;for(let k=1;k<5;k++){const q=Math.max(0,t-k*.06),px=x+dx*q,py=y+dy*q-Math.sin(Math.PI*q)*arc;c.globalAlpha=.5-k*.1;sq(c,px,py,4,k%2?"#cdb37a":col)}c.globalAlpha=1;c.fillStyle=col;c.beginPath();c.arc(xx,yy,5,0,7);c.fill();sq(c,xx,yy,3,"#f1e4c8");
+   else if(id==="mage"){const arc=Math.min(46,len*.35),xx=x+dx*t,yy=y+dy*t-Math.sin(Math.PI*t)*arc;for(let k=1;k<5;k++){const q=Math.max(0,t-k*.06),px=x+dx*q,py=y+dy*q-Math.sin(Math.PI*q)*arc;c.globalAlpha=.5-k*.1;sq(c,px,py,4,k%2?"#cdb37a":col)}c.globalAlpha=1;c.fillStyle=col;c.beginPath();c.arc(xx,yy,7,0,7);c.fill();sq(c,xx,yy,3,"#f1e4c8");
     if(t>.85){const k=(t-.85)/.15;c.globalAlpha=.55*(1-k*.5);c.fillStyle="#a85a4e";c.beginPath();c.ellipse(tx,ty+4,14+k*14,7+k*7,0,0,7);c.fill();c.globalAlpha=1;for(let i=0;i<8;i++){const a=i/8*6.28;sq(c,tx+Math.cos(a)*(10+k*14),ty+4+Math.sin(a)*(5+k*7),3,"#e0b07a")}}}
-   else if(id==="rogue"){for(let k=0;k<4;k++){const q=Math.min(1,t)*(k/4);c.globalAlpha=.35*(1-k/4);sq(c,x+dx*q*.85,y+dy*q*.85,6,col)}c.globalAlpha=1;if(t>.5){const k=Math.min(1,(t-.5)/.4),r=14*k;c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(tx-r,ty-r);c.lineTo(tx+r,ty+r);if(k>.5){const r2=14*((k-.5)/.5);c.moveTo(tx+r2,ty-r2);c.lineTo(tx-r2,ty+r2)}c.stroke()}}
+   else if(id==="rogue"){for(let k=0;k<4;k++){const q=Math.min(1,t)*(k/4);c.globalAlpha=.35*(1-k/4);sq(c,x+dx*q*.85,y+dy*q*.85,6,col)}c.globalAlpha=1;if(t>.5){const k=Math.min(1,(t-.5)/.4),r=19*k;c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.moveTo(tx-r,ty-r);c.lineTo(tx+r,ty+r);if(k>.5){const r2=19*((k-.5)/.5);c.moveTo(tx+r2,ty-r2);c.lineTo(tx-r2,ty+r2)}c.stroke()}}
    else if(id==="storm"){bolt(c,x,y,tx,ty,col,t)}
    else{c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(x+dx*t-ux*20,y+dy*t-uy*20);c.lineTo(x+dx*t,y+dy*t);c.stroke()}
    c.restore()}}
@@ -4529,6 +4529,47 @@ nav.nav{display:flex!important;flex-wrap:nowrap!important}nav.nav>button{flex:1 
  if(typeof renderShop==="function"){const prev=renderShop;renderShop=function(){const r=prev.apply(this,arguments);try{const m=$i("modal"),h=m&&m.querySelector("h2");if(h&&!m.querySelector(".ffShopPicks")&&(freeLeft()||packOk())){const d=document.createElement("div");d.className="ffShopPicks";d.innerHTML='<h4>'+tx("pick")+'</h4><div class="ffOffers">'+offersHTML()+'</div>';h.after(d);paint(d);wire(d,true)}}catch(e){}return r}}
  setInterval(()=>{try{ensureTab();const tab=document.querySelector(".ffShopTab");if(tab){const bd=tab.querySelector(".ffBadge");bd.hidden=!freeLeft();const lb=tab.querySelector(".ffTabLabel");if(lb.textContent!==tx("shop")){lb.textContent=tx("shop");bd.textContent=tx("free")}}lobby()}catch(e){}},300);
 }catch(e){console.error("shop_entry",e)}})();
+
+</script><script>
+/* v0.12.15 — owner: "액션이 훨씬 더 화려하게", "적이 오는 창에 정보가 적군을 가리지 마".
+   1) Every hero hit lands with an impact burst: white core flash, glowing ring, radial streaks and pixel sparks with gravity
+      (hero colour + brass/ivory, slot palette); combos of 3+ heroes add a short screen shake.
+   2) Enemy deaths pop into a spark burst + dust puff.
+   3) The spin result dock (.cDock) moves out of the battlefield into the band under the hero row (the coach line yields while it shows);
+      small screens put it over the wall line instead of the enemy approach. */
+(function(){try{
+ const COL={guard:"#bcb9a6",archer:"#d9dfdc",mage:"#e0a06a",rogue:"#b3acd0",cleric:"#efe4b8",storm:"#a9d6c5"};
+ const sq=(c,x,y,s,col)=>{c.fillStyle=col;c.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s)};
+ const hash=n=>{n=Math.sin(n*127.1)*43758.5453;return n-Math.floor(n)};
+ let lastCue=null,shookFor=null;const deaths=[];
+ if(typeof drawPortraitField==="function"){const prev=drawPortraitField;
+  drawPortraitField=function(c,s,frame,reduced){const r=prev.apply(this,arguments);if(reduced)return r;try{
+   const cue=typeof lastImpact!=="undefined"?lastImpact:null,age=cue?frame-cue.frame:999;
+   if(cue&&age>=0&&age<18){const col=COL[(cue.actors||[])[0]]||"#e9dfc2",k=age/18,seed=cue.frame;
+    c.save();
+    if(age<4){c.globalAlpha=.85-age*.18;c.fillStyle="#fff7e6";c.beginPath();c.arc(cue.x,cue.y,9+age*4,0,7);c.fill();c.globalAlpha=.7-age*.15;const g=c.createRadialGradient(cue.x,cue.y,0,cue.x,cue.y,26+age*10);g.addColorStop(0,"#fffaf0");g.addColorStop(.35,col);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(cue.x,cue.y,26+age*10,0,7);c.fill()}
+    c.globalAlpha=1-k;c.shadowColor=col;c.shadowBlur=14;c.strokeStyle=col;c.lineWidth=5*(1-k)+1;c.beginPath();c.arc(cue.x,cue.y,10+k*58,0,7);c.stroke();c.lineWidth=2;c.globalAlpha=(1-k)*.6;c.beginPath();c.arc(cue.x,cue.y,6+k*36,0,7);c.stroke();c.globalAlpha=1-k;
+    c.strokeStyle="#cdb37a";c.lineWidth=3;for(let i=0;i<14;i++){const a=i/14*6.283+hash(seed+i)*.4,r0=12+k*26,r1=r0+18+hash(seed+i*3)*26*(1-k);c.beginPath();c.moveTo(cue.x+Math.cos(a)*r0,cue.y+Math.sin(a)*r0);c.lineTo(cue.x+Math.cos(a)*r1,cue.y+Math.sin(a)*r1);c.stroke()}
+    c.shadowBlur=8;for(let i=0;i<26;i++){const a=hash(seed+i*7)*6.283,v=30+hash(seed+i*11)*55,px=cue.x+Math.cos(a)*v*k*1.5,py=cue.y+Math.sin(a)*v*k*1.5+55*k*k;sq(c,px,py,i%3?4:5,i%2?col:"#cdb37a")}
+    c.restore();
+    if(cue!==shookFor&&(cue.actors||[]).length>=3&&age<2){shookFor=cue;const st=document.querySelector("#battleScreen .stage");if(st){st.classList.remove("ffShake");void st.offsetWidth;st.classList.add("ffShake")}}}
+   // enemy death bursts (game_feel records window.__ffDeath)
+   const tN=performance.now();for(const d of (window.__ffDeath||[]))if(!d.__fx){d.__fx=1;deaths.push({x:d.x,y:d.y,t0:d.t0||tN,seed:Math.random()*999,size:d.size||36})}
+   for(let i=deaths.length-1;i>=0;i--){const d=deaths[i],t=(tN-d.t0)/520;if(t>1){deaths.splice(i,1);continue}if(t<0)continue;c.save();c.globalAlpha=1-t;c.fillStyle="rgba(60,56,50,.5)";c.beginPath();c.ellipse(d.x,d.y+2,10+t*18,4+t*6,0,0,7);c.fill();for(let j=0;j<18;j++){const a=hash(d.seed+j)*6.283,v=22+hash(d.seed+j*5)*40;sq(c,d.x+Math.cos(a)*v*t,d.y+Math.sin(a)*v*t+40*t*t,4,j%3?"#a85a4e":"#cdb37a")}c.restore()}
+  }catch(e){}return r}}
+ // spin result dock out of the battlefield
+ const st=document.createElement("style");st.textContent=`
+body.ffBand.ffDockOut #battleScreen .stage .cDock{position:fixed!important;top:var(--ffDockTop,var(--ffBandTop))!important;left:10px!important;right:10px!important;width:auto!important;z-index:20!important;pointer-events:none!important}
+
+body:not(.ffBand).ffBattleOn #battleScreen .stage .cDock{top:auto!important;bottom:4px!important;opacity:.94}
+body.ffBand .ffWaveBanner{position:fixed!important;top:var(--ffBannerTop,var(--ffBandTop))!important;left:10px!important;right:10px!important;transform:none!important;padding:3px 10px!important;font-size:15px!important;text-align:center;z-index:20!important;pointer-events:none!important}
+body.ffBand .ffWaveBanner small{display:inline!important;margin-left:8px}
+
+body:not(.ffBand).ffBattleOn .ffWaveBanner{top:auto!important;bottom:6px!important;transform:translateX(-50%)!important;padding:3px 12px!important}`;(document.head||document.body).appendChild(st);
+ setInterval(()=>{try{const d=document.querySelector("#battleScreen .stage .cDock");const cs=d&&getComputedStyle(d);const on=!!(d&&d.textContent.trim()&&cs.display!=="none"&&+cs.opacity>0.05&&d.getClientRects().length);document.body.classList.toggle("ffDockOut",on);
+  const bn=[...document.querySelectorAll(".ffWaveBanner")].some(b=>b.getClientRects().length);document.body.classList.toggle("ffBannerOut",bn);
+  const top=parseInt(getComputedStyle(document.documentElement).getPropertyValue("--ffBandTop"))||0;const co=document.getElementById("ffCoach"),coH=co&&co.getClientRects().length&&getComputedStyle(co).visibility!=="hidden"?Math.min(co.offsetHeight||28,34)+4:0;const dockTop=top+coH,dockH=on&&d?Math.min(d.offsetHeight,52)+4:0;document.documentElement.style.setProperty("--ffDockTop",dockTop+"px");document.documentElement.style.setProperty("--ffBannerTop",(dockTop+dockH)+"px")}catch(e){}},120);
+}catch(e){console.error("action_v01215",e)}})();
 
 </script><script>ffInitLanguage()</script></body></html>
 
