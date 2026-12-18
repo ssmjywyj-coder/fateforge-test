@@ -704,13 +704,15 @@ function spinV2(g){let s=g.s,w=slotWeights(s),result=[],imprint=imprintState(s).
  if(heals){let amt=Math.round((heals===3?30:heals*9)*(call==="heal"?cm:1)),done=Math.min(amt,100-s.hp);s.hp+=done;if(hasRelic(s,"aegisMend"))s.shield+=3*heals;heal={count:heals,amount:done};msg.push(heals===3?"성벽 재건!":"성벽 수리 +"+done)}
  let backfire=0;if(skulls>=2){backfire=Math.min(Math.max(0,s.hp-1),skulls===3?12:5);s.hp-=backfire;msg.push(skulls===3?"저주! 성벽 -"+backfire:"역풍! 성벽 -"+backfire)}else if(skulls)msg.push("해골")
  let stars=cnt("star"),roulette=false;if(stars){s.fateStars=Math.min(3,(s.fateStars||0)+stars);if(s.fateStars>=3){s.fateStars=0;s.roulettePending=true;roulette=true;msg.push("운명의 룰렛!")}else msg.push("운명의 별 "+s.fateStars+"/3")}
+ // v0.12.13 jackpot: 3 matching hero runes = that hero's field ultimate (owner: "슬롯의 영향이 더 강했으면").
+ let ult=null;if(hm>=3&&top){const UM=typeof ULT_MULT!=="undefined"?ULT_MULT:.3;if(s.phase==="battle"&&s.enemyHp>1){let dmg=Math.round(s.enemyMax*UM*(top==="mage"||top==="storm"?1.15:1)*(call===top?1.2:1)),done=Math.min(dmg,s.enemyHp-1);s.enemyHp-=done;ult={id:top,dmg:done};if(top==="cleric"){let h=Math.min(12,100-s.hp);s.hp+=h;ult.heal=h}if(top==="guard"){s.shield=(s.shield||0)+6;ult.shield=6}}else{charge+=12;ult={id:top,dmg:0}}msg.unshift("필살기!")}
  s.charge=Math.min(100,s.charge+charge+(heroes.length?s.chargeBonus:0));
  s.message=(unique===1?"삼중 공명 · 영웅 강화!":unique===2?"쌍룬 공명 · 스킬 충전":heroes.length?"원정대 룬 획득":"")+(msg.length?(heroes.length?" · ":"")+msg.join(" · "):"");
  if(s.phase==="battle")recordMission(s,"spins");let relic=heroes.length?relicResonance(s,heroes):null;if(relic)s.message+=" · "+gearItem(relic.id).name+" "+({charge:"충전",shield:"보호막",heal:"회복"}[relic.effect])+" +"+relic.amount;
  const awBefore=(s.awakened||[]).length;evolutionCheck(s);const newAwaken=(s.awakened||[]).slice(awBefore);
  s.nudgeReady=null;{const sym=["bomb","heal"].includes(result.find(k=>cnt(k)===2))?result.find(k=>cnt(k)===2):hm===2&&top?top:null;if(sym&&s.nudgeUsedWave!==s.wave){const oi=result.findIndex(k=>k!==sym);if(oi>=0)s.nudgeReady={i:oi,sym}}}
  const jackpot=bombs===3?"bomb":heals===3?"heal":skulls===3?"skull":stars===3?"star":unique===1?"hero":null;
- return{reels:result,unique,charge,relic,bomb,heal,skulls,refund,backfire,shiny,held:hold?hold.i:null,evoPending:s.evoPending||null,newAwaken,nudge:s.nudgeReady?{...s.nudgeReady}:null,stars,roulette,fateStars:s.fateStars||0,freeSpins:s.freeSpins||0,jackpot,boost:w.boost,slot:2,call:call?{id:call,hit:callHit}:null,...(imprint?{imprint}:{})}}
+ return{reels:result,unique,charge,relic,bomb,heal,skulls,refund,backfire,shiny,held:hold?hold.i:null,evoPending:s.evoPending||null,newAwaken,nudge:s.nudgeReady?{...s.nudgeReady}:null,stars,roulette,fateStars:s.fateStars||0,freeSpins:s.freeSpins||0,jackpot,ult,boost:w.boost,slot:2,call:call?{id:call,hit:callHit}:null,...(imprint?{imprint}:{})}}
 function startBattle(g){let s=g.s;if(s.phase!=="prep"||s.starterPending)return false;if(s.slotVersion===2)s.overdrives=0;let w=waveInfo(s.wave,s.mode,s.routeVersion,s);s.enemyMax=w.maxHp;s.enemyHp=w.maxHp;s.turn=0;s.shield=0;s.slowTurns=0;s.boostTurns=0;s.echoTurns=0;s.dotTurns=0;s.dotDamage=0;s.dotBurst=0;s.counterPower=0;s.bossInterruptedAt=0;s.bossMasteryInterrupted=false;s.enemyCounterAt=0;s.bossEvent=null;s.phase="battle";s.message="원정대 교전 중";return true}
 function skill(g){let s=g.s;if(s.phase!=="battle"||s.charge<40||s.enemyHp<=0)return null;let h=equippedHero(s,s.selected),n=s.units[s.selected]||0;if(!n)return null;const orderForecast=fieldOrderForecast(s);s.charge-=40;let echo=(s.echoTurns||0)>0;if(echo)s.echoTurns=0;let cue=bossCue(s),interrupted=!!(cue&&!cue.interrupted);const threat=enemyCue(s),enemyCountered=!!(threat&&!threat.interrupted&&threat.roles.includes(s.selected));if(enemyCountered){s.enemyCounterAt=threat.next;s.shield+=5}let imprintEarned=false;if(interrupted){s.bossInterruptedAt=cue.next;if(imprintEligible(s)&&s.imprintWave!==s.wave){s.imprintWave=s.wave;if(!s.imprintReady){s.imprintReady=true;s.imprintTarget=null;imprintEarned=true}}}let dmg=Math.round((18+6*lvl(n)+rawPower(s)*.65));let heal=0;if(h.type==="tank"){heal=10+lvl(n)*3;s.shield+=12+lvl(n)*2;dmg=Math.round(dmg*.50)}if(h.type==="heal"){heal=18+lvl(n)*5;dmg=Math.round(dmg*.42)}if(h.type==="single"&&waveInfo(s.wave,s.mode,s.routeVersion,s).type==="boss")dmg=Math.round(dmg*1.55);if(h.type==="swarm"&&waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm")dmg=Math.round(dmg*1.65);if(h.id==="storm")s.shield+=8;switch(h.id){case "isolde":heal=0;s.shield+=5;s.slowTurns=Math.max(s.slowTurns||0,2);break;case "fynn":dmg=Math.round((18+6*lvl(n)+rawPower(s)*.65)*(waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm"?1.7:1.08));break;case "neria":dmg=Math.round(dmg*1.06);s.slowTurns=Math.max(s.slowTurns||0,2);break;case "kira":dmg=Math.round((18+6*lvl(n)+rawPower(s)*.65)*(waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm"?1.65:1.15));break;case "mira":heal=Math.round(heal*.4);s.shield+=(s.mode==="campaignFull"&&s.energyMode?16:20)+lvl(n)*3;break;case "zephyr":dmg=Math.round(dmg*.7);s.boostTurns=Math.max(s.boostTurns||0,3);break;
 case "orin":heal=0;dmg=Math.round(dmg*(waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm"?1.9:1.15));s.shield+=7+lvl(n);break;
@@ -4145,10 +4147,10 @@ body.ffSkin #battleScreen #fight small{display:none!important}
  const $i=id=>document.getElementById(id),lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko";
  const KEY="fateforge.tut2.";const seen=k=>{try{return localStorage.getItem(KEY+k)==="1"}catch(e){return false}},mark=k=>{try{localStorage.setItem(KEY+k,"1")}catch(e){}};
  const STEPS={
-  ko:[["적이 몰려와요","위에서 적 무리가 성벽(아래)으로 걸어와요. 성벽 체력이 0이 되면 원정이 끝나요."],["영웅은 자동으로 싸워요","성벽 위의 영웅들이 알아서 공격해요. 영웅을 늘리고 강하게 만드는 게 목표예요."],["슬롯으로 영웅을 불러요","SPIN을 누르면 룬 3칸이 돌아요. 같은 영웅 룬 2개 = 강화, 3개 = 크게 강화!"],["특수 룬","폭탄 룬: 적에게 큰 피해 · 수리 룬: 성벽 회복 · 해골 룬: 손해 · 별 룬 3개 모으면 룰렛"],["에너지가 차면 다시 SPIN","싸우는 동안 이 바가 차요. 가득 차면 금색으로 빛나요. 그때 SPIN!"],["스킬 보석","전투 중에 스킬이 차면 눌러서 큰 피해를 줘요. 보스의 공격도 끊을 수 있어요."],["시작해 볼까요?","먼저 SPIN을 눌러 첫 영웅 3명을 무료로 소환해요. 막히면 금색 손가락을 따라가세요."]],
-  en:[["Enemies are coming","A horde walks from the top toward your wall (bottom). If the wall's HP hits 0, the run ends."],["Heroes fight on their own","Heroes on the wall attack automatically. Your job: more heroes, stronger heroes."],["Summon with the slot","SPIN rolls 3 rune reels. 2 matching hero runes = power up, 3 = big power up!"],["Special runes","Bomb rune: big damage · Repair rune: heals the wall · Skull rune: backlash · collect 3 Star runes for the roulette"],["Energy refills your SPIN","This bar fills while you fight and glows gold when full. Then SPIN again!"],["Skill gem","When a skill is charged, tap it for big damage. It can also break a boss attack."],["Ready?","Tap SPIN to summon your first 3 heroes for free. Stuck? Follow the gold finger."]],
-  ja:[["敵が押し寄せる","上から敵の群れが城壁（下）へ歩いてきます。城壁の耐久が0になると遠征終了です。"],["英雄は自動で戦う","城壁の英雄たちが自動で攻撃します。英雄を増やし、強くするのが目標です。"],["スロットで英雄を呼ぶ","SPINでルーン3つが回ります。同じ英雄ルーン2つ＝強化、3つ＝大強化！"],["特殊ルーン","爆弾ルーン：大ダメージ・修理ルーン：城壁回復・ドクロルーン：損・星ルーン3つでルーレット"],["エネルギーでまたSPIN","戦うほどこのバーがたまり、満タンで金色に光ります。そこでSPIN！"],["スキル宝石","スキルがたまったらタップで大ダメージ。ボスの攻撃も止められます。"],["始めよう","まずSPINで最初の英雄3人を無料召喚。迷ったら金色の指に従ってください。"]],
-  "zh-Hans":[["敌人来袭","敌群从上方走向城墙（下方）。城墙生命归零，远征就结束了。"],["英雄会自动战斗","城墙上的英雄会自动攻击。你的目标：更多英雄、更强英雄。"],["用转轮召唤英雄","按SPIN转动3个符文。2个相同英雄符文=强化，3个=大幅强化！"],["特殊符文","炸弹符文：大量伤害 · 修复符文：恢复城墙 · 骷髅符文：吃亏 · 集齐3颗星符文开启轮盘"],["能量满了再SPIN","战斗中这条能量会增长，满了会发出金光。这时再SPIN！"],["技能宝石","技能充满后点击造成大量伤害，还能打断首领的攻击。"],["准备好了吗？","先按SPIN免费召唤最初的3位英雄。卡住时跟着金色手指走。"]]};
+  ko:[["적이 몰려와요","위에서 적 무리가 성벽(아래)으로 걸어와요. 성벽 체력이 0이 되면 원정이 끝나요."],["영웅은 자동으로 싸워요","성벽 위의 영웅들이 알아서 공격해요. 영웅을 늘리고 강하게 만드는 게 목표예요."],["슬롯으로 영웅을 불러요","SPIN을 누르면 룬 3칸이 돌아요. 같은 영웅 룬 2개 = 강화, 3개 = 크게 강화!"],["같은 영웅은 합쳐져요","같은 영웅이 또 나오면 겹쳐져 강해져요. 7장(Lv.3)이 모이면 하나로 합쳐져 새 전사로 진화해요! 영웅 칸의 눈금(6/7)을 보세요."],["특수 룬","폭탄 룬: 적에게 큰 피해 · 수리 룬: 성벽 회복 · 해골 룬: 손해 · 별 룬 3개 모으면 룰렛"],["에너지가 차면 다시 SPIN","싸우는 동안 이 바가 차요. 가득 차면 금색으로 빛나요. 그때 SPIN!"],["스킬 보석","전투 중에 스킬이 차면 눌러서 큰 피해를 줘요. 보스의 공격도 끊을 수 있어요."],["시작해 볼까요?","먼저 SPIN을 눌러 첫 영웅 3명을 무료로 소환해요. 막히면 금색 손가락을 따라가세요."]],
+  en:[["Enemies are coming","A horde walks from the top toward your wall (bottom). If the wall's HP hits 0, the run ends."],["Heroes fight on their own","Heroes on the wall attack automatically. Your job: more heroes, stronger heroes."],["Summon with the slot","SPIN rolls 3 rune reels. 2 matching hero runes = power up, 3 = big power up!"],["Same heroes merge","Each extra copy of a hero stacks and gets stronger. Collect 7 (Lv.3) and they merge into a new, evolved warrior! Watch the meter (6/7) on each hero slot."],["Special runes","Bomb rune: big damage · Repair rune: heals the wall · Skull rune: backlash · collect 3 Star runes for the roulette"],["Energy refills your SPIN","This bar fills while you fight and glows gold when full. Then SPIN again!"],["Skill gem","When a skill is charged, tap it for big damage. It can also break a boss attack."],["Ready?","Tap SPIN to summon your first 3 heroes for free. Stuck? Follow the gold finger."]],
+  ja:[["敵が押し寄せる","上から敵の群れが城壁（下）へ歩いてきます。城壁の耐久が0になると遠征終了です。"],["英雄は自動で戦う","城壁の英雄たちが自動で攻撃します。英雄を増やし、強くするのが目標です。"],["スロットで英雄を呼ぶ","SPINでルーン3つが回ります。同じ英雄ルーン2つ＝強化、3つ＝大強化！"],["同じ英雄は合体","同じ英雄がまた出ると重なって強くなります。7枚（Lv.3）集まると1つに合体し、新しい戦士に進化！英雄枠のメーター（6/7）を見てください。"],["特殊ルーン","爆弾ルーン：大ダメージ・修理ルーン：城壁回復・ドクロルーン：損・星ルーン3つでルーレット"],["エネルギーでまたSPIN","戦うほどこのバーがたまり、満タンで金色に光ります。そこでSPIN！"],["スキル宝石","スキルがたまったらタップで大ダメージ。ボスの攻撃も止められます。"],["始めよう","まずSPINで最初の英雄3人を無料召喚。迷ったら金色の指に従ってください。"]],
+  "zh-Hans":[["敌人来袭","敌群从上方走向城墙（下方）。城墙生命归零，远征就结束了。"],["英雄会自动战斗","城墙上的英雄会自动攻击。你的目标：更多英雄、更强英雄。"],["用转轮召唤英雄","按SPIN转动3个符文。2个相同英雄符文=强化，3个=大幅强化！"],["相同英雄会合体","相同英雄再次出现会叠加变强。集齐7张（Lv.3）就会合而为一，进化成新战士！留意英雄栏的进度（6/7）。"],["特殊符文","炸弹符文：大量伤害 · 修复符文：恢复城墙 · 骷髅符文：吃亏 · 集齐3颗星符文开启轮盘"],["能量满了再SPIN","战斗中这条能量会增长，满了会发出金光。这时再SPIN！"],["技能宝石","技能充满后点击造成大量伤害，还能打断首领的攻击。"],["准备好了吗？","先按SPIN免费召唤最初的3位英雄。卡住时跟着金色手指走。"]]};
  const TIPS={
   ko:{boss:["보스 등장!","보스는 큰 공격을 예고해요. 스킬을 아껴 두었다가 예고가 뜨면 눌러요."],star:["운명의 별 3개!","룰렛이 돌아가요. 회전 2배, 3배… 아니면 꽝!"],nudge:["아깝다!","하나 차이로 놓쳤을 때, 그 칸만 한 번 더 돌릴 수 있어요. 웨이브마다 1번."],evo:["영웅 진화!","같은 영웅이 Lv.3이 되면 두 영웅 중 하나로 진화해요. 카드를 눌러 골라요."],relic:["원정 유물","보스를 이기면 유물 3개 중 하나를 골라요. 이번 원정 내내 효과가 있어요."],danger:["성벽이 위험해요!","슬롯 위 칩에서 수리 룬 룬을 찍고 SPIN하면 수리 룬이 더 잘 나와요."]},
   en:{boss:["Boss!","Bosses telegraph big attacks. Save your skill and tap it when the warning shows."],star:["3 Fate Stars!","The roulette spins: double spins, triple spins… or bust!"],nudge:["So close!","When you miss by one, re-spin just that reel. Once per wave."],evo:["Evolution!","At Lv.3 a hero evolves into one of two heroes. Tap a card to choose."],relic:["Expedition relic","Beat a boss, pick 1 of 3 relics. It lasts the whole run."],danger:["Wall in danger!","Pick the Repair rune rune in the chips above the slot, then SPIN: repairs come more often."]},
@@ -4175,7 +4177,7 @@ body.ffSkin #battleScreen #fight small{display:none!important}
  if(!document.body||!document.body.appendChild)return;
  const tut=document.createElement("div");tut.className="ffTut";tut.id="ffTut";tut.hidden=true;tut.innerHTML='<div class="ffTutHole"></div><div class="ffTutCard"><h3></h3><p></p><div class="ffTutRow"><button type="button" class="skip"></button><span class="ffTutDots"></span><button type="button" class="go"></button></div></div>';document.body.appendChild(tut);
  const tip=document.createElement("div");tip.className="ffTip";tip.id="ffTip";tip.hidden=true;tip.innerHTML='<div class="ffTutCard"><h3></h3><p></p><small></small></div>';document.body.appendChild(tip);
- const TARGETS=[()=>$i("field"),()=>$i("party")||document.querySelector("#battleScreen .party"),()=>document.querySelector("#battleScreen .forgeMechanical"),()=>$i("reels"),()=>$i("ffEnergy"),()=>$i("skillButton")&&$i("skillButton").offsetParent?$i("skillButton"):document.querySelector("#battleScreen .cSkill")||$i("skillButton"),()=>$i("spin")];
+ const TARGETS=[()=>$i("field"),()=>$i("party")||document.querySelector("#battleScreen .party"),()=>document.querySelector("#battleScreen .forgeMechanical"),()=>$i("party")||document.querySelector("#battleScreen .party"),()=>$i("reels"),()=>$i("ffEnergy"),()=>$i("skillButton")&&$i("skillButton").offsetParent?$i("skillButton"):document.querySelector("#battleScreen .cSkill")||$i("skillButton"),()=>$i("spin")];
  let step=0,running=false;
  function place(){const steps=STEPS[lang()]||STEPS.ko,el=TARGETS[step]&&TARGETS[step](),hole=tut.querySelector(".ffTutHole"),card=tut.querySelector(".ffTutCard");
   card.querySelector("h3").textContent=steps[step][0];card.querySelector("p").textContent=steps[step][1];
@@ -4386,6 +4388,147 @@ body.ffMerging .evoPanel,body.ffMerging #ffCoach,body.ffMerging .ffPointRing,bod
   const ev=s.evolved||{};for(const k in ev)if(known.ev[k]!==ev[k]){known.ev[k]=ev[k];if(!reduced()&&ev[k]&&ev[k]!==k)setTimeout(()=>playReveal(ev[k]),120)}
   decorate()},150);
 }catch(e){console.error("merge_fx",e)}})();
+
+</script><script>
+/* v0.12.12 — owner: "황혼의 파수꾼 에너지바가 화면을 가려", "안내 메시지가 적들을 가려".
+   The coach line and the boss HP bar move out of the battlefield into the empty band between the hero row (.partySection)
+   and the slot gauge (#slotGauge), so nothing covers the enemies walking in from the top. Thin, slot-tone strips. */
+(function(){try{
+ const st=document.createElement("style");st.textContent=`
+body.ffBand #ffCoach{position:fixed!important;left:10px!important;right:10px!important;transform:none!important;width:auto!important;max-width:none!important;top:var(--ffBandTop)!important;margin:0!important;z-index:30!important}
+body.ffBand .ffBossBar{position:fixed!important;left:10px!important;right:10px!important;top:var(--ffBossTop)!important;border:0!important;border-image:none!important;padding:2px 8px 3px!important;background:rgba(11,19,23,.92)!important;box-shadow:inset 0 0 0 1px #3b3731!important;z-index:29!important}
+body.ffBand .ffBossBar .row{font-size:11.5px!important;line-height:1.2}
+body.ffBand .ffBossBar .bar{height:6px!important;margin-top:2px!important}
+body.ffBand .ffBossIntro{top:30%!important;padding:2px 18px!important}
+body.ffBand .ffBossIntro .n{font-size:18px!important}
+body:not(.ffBand) .ffBossBar{top:2px!important;border:0!important;border-image:none!important;padding:2px 8px 3px!important;background:rgba(11,19,23,.85)!important;box-shadow:inset 0 0 0 1px #3b3731!important}
+body:not(.ffBand) .ffBossBar .row{font-size:11px!important}body:not(.ffBand) .ffBossBar .bar{height:5px!important;margin-top:2px!important}
+body:not(.ffBand).ffBattleOn #ffCoach{top:auto!important;bottom:6px!important}
+.ffPointRing{box-shadow:none!important;animation:none!important}
+.callChip.on{border-color:#7f7a6a!important;box-shadow:inset 0 0 0 1px #bcb9a6,0 0 0 1px #4f4f4a!important;background-color:rgba(188,185,166,.12)!important}`;(document.head||document.body).appendChild(st);
+ function place(){document.body.classList.toggle("ffBattleOn",typeof screen!=="undefined"&&screen==="battle");const ps=document.querySelector("#battleScreen .partySection"),sg=document.getElementById("slotGauge");
+  if(!ps||!ps.offsetParent||!sg||!sg.offsetParent){document.body.classList.remove("ffBand");return}
+  const top=Math.round(ps.getBoundingClientRect().bottom)+6,bottom=Math.round(sg.getBoundingClientRect().top)-2;
+  if(bottom-top<30){document.body.classList.remove("ffBand");return}
+  const co=document.getElementById("ffCoach"),coachOn=co&&!co.hidden&&co.getClientRects().length>0&&getComputedStyle(co).display!=="none"&&getComputedStyle(co).visibility!=="hidden";
+  const coachH=coachOn?Math.min(co.offsetHeight||28,34):0;
+  const room=bottom-top;let bossTop=top+(coachOn?coachH+4:0);if(bossTop+26>bottom)bossTop=Math.max(top,bottom-26);
+  document.documentElement.style.setProperty("--ffBandTop",top+"px");document.documentElement.style.setProperty("--ffBossTop",bossTop+"px");
+  document.body.classList.toggle("ffBand",room>=30)}
+ setInterval(place,150);addEventListener("resize",place);
+}catch(e){console.error("layout_v01212",e)}})();
+
+</script><script>
+/* v0.12.13 — approved mock5 + "3개 일치 = 전장 필살기".
+   Heroes: guard shield-bash crescent + shock ring, archer 3-arrow volley, mage arcing fireball + small blast,
+   rogue afterimage dash + X slash, cleric light pillar + wall sparkles, storm lightning chain bouncing to 3 enemies.
+   Enemies: grunt melee crescent, archer arrow, caster violet orb, boss ground slam with cracks + shake.
+   Ultimate: on a 3-hero-rune match (engine spinV2 → r.ult) the hero steps up large and fires a field-wide version of its attack.
+   Palette only: ivory #bcb9a6/#e9dfc2, brass #a88a52/#cdb37a, sage #8fb5a6, brick #a85a4e, ember #c98a5a, violet #8f7fb0. */
+(function(){try{
+ const now=()=>typeof performance!=="undefined"?performance.now():Date.now();
+ const red=()=>typeof prefs!=="undefined"&&prefs.reduced;
+ const COL={guard:"#bcb9a6",archer:"#d9dfdc",mage:"#c98a5a",rogue:"#9d97b8",cleric:"#e3d9ae",storm:"#9fc7b8"};
+ const sq=(c,x,y,s,col)=>{c.fillStyle=col;c.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s)};
+ // ---------- hero attacks: replaces the shared tracer ----------
+ if(typeof tracer==="function"){
+  tracer=function(c,id,x,y,tx,ty,t,color){const col=COL[id]||color;c.save();c.lineCap="round";const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+   if(id==="guard"){c.strokeStyle=col;c.lineWidth=5;c.beginPath();c.arc(tx,ty,16+t*10,-2.5+t*1.4,-.9+t*1.4);c.stroke();if(t>.7){const k=(t-.7)/.3;c.globalAlpha=1-k;c.lineWidth=2;c.beginPath();c.arc(tx,ty,10+k*22,0,7);c.stroke()}}
+   else if(id==="archer"){for(let k=0;k<3;k++){const tt=Math.max(0,Math.min(1,t*1.25-k*.12));if(tt<=0)continue;const off=(k-1)*6,xx=x+dx*tt-uy*off,yy=y+dy*tt+ux*off;c.globalAlpha=.4;c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(xx-ux*18,yy-uy*18);c.lineTo(xx,yy);c.stroke();c.globalAlpha=1;sq(c,xx,yy,3,col)}}
+   else if(id==="mage"){const arc=Math.min(46,len*.35),xx=x+dx*t,yy=y+dy*t-Math.sin(Math.PI*t)*arc;for(let k=1;k<5;k++){const q=Math.max(0,t-k*.06),px=x+dx*q,py=y+dy*q-Math.sin(Math.PI*q)*arc;c.globalAlpha=.5-k*.1;sq(c,px,py,4,k%2?"#cdb37a":col)}c.globalAlpha=1;c.fillStyle=col;c.beginPath();c.arc(xx,yy,5,0,7);c.fill();sq(c,xx,yy,3,"#f1e4c8");
+    if(t>.85){const k=(t-.85)/.15;c.globalAlpha=.55*(1-k*.5);c.fillStyle="#a85a4e";c.beginPath();c.ellipse(tx,ty+4,14+k*14,7+k*7,0,0,7);c.fill();c.globalAlpha=1;for(let i=0;i<8;i++){const a=i/8*6.28;sq(c,tx+Math.cos(a)*(10+k*14),ty+4+Math.sin(a)*(5+k*7),3,"#e0b07a")}}}
+   else if(id==="rogue"){for(let k=0;k<4;k++){const q=Math.min(1,t)*(k/4);c.globalAlpha=.35*(1-k/4);sq(c,x+dx*q*.85,y+dy*q*.85,6,col)}c.globalAlpha=1;if(t>.5){const k=Math.min(1,(t-.5)/.4),r=14*k;c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(tx-r,ty-r);c.lineTo(tx+r,ty+r);if(k>.5){const r2=14*((k-.5)/.5);c.moveTo(tx+r2,ty-r2);c.lineTo(tx-r2,ty+r2)}c.stroke()}}
+   else if(id==="storm"){bolt(c,x,y,tx,ty,col,t)}
+   else{c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(x+dx*t-ux*20,y+dy*t-uy*20);c.lineTo(x+dx*t,y+dy*t);c.stroke()}
+   c.restore()}}
+ function bolt(c,x,y,tx,ty,col,t){const seg=6,dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len,end=Math.min(1,t*1.4);c.save();c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);for(let i=1;i<=seg;i++){const q=i/seg;if(q>end)break;const j=i<seg?((i*37)%11-5)*1.4:0;c.lineTo(x+dx*q+nx*j,y+dy*q+ny*j)}c.stroke();c.strokeStyle="#eef3ee";c.lineWidth=1;c.stroke();c.restore()}
+ // ---------- field wrapper: cleric pillar, storm chain, enemy kinds, boss slam, ultimate ----------
+ if(typeof drawPortraitField==="function"){const prev=drawPortraitField;
+  drawPortraitField=function(c,s,frame,reduced){const r=prev.apply(this,arguments);try{
+   const cue=typeof lastImpact!=="undefined"?lastImpact:null,age=cue?frame-cue.frame:999;
+   if(cue&&cue.actors&&age>=0&&age<10&&!reduced){
+    if(cue.actors.includes("cleric")){const k=age/10,g=c.createLinearGradient(0,cue.y-120,0,cue.y+10);g.addColorStop(0,"rgba(227,217,174,0)");g.addColorStop(1,"rgba(227,217,174,"+(.45*(1-k))+")");c.fillStyle=g;c.fillRect(cue.x-10,cue.y-120,20,130);c.globalAlpha=1-k;for(let i=0;i<6;i++)sq(c,30+i*55,262-((i+age)%3)*4,3,"#e3d9ae");c.globalAlpha=1}
+    if(cue.actors.includes("storm")&&age<7){let list=[];try{list=enemyLayout(s).filter(e=>Math.hypot(e.x-cue.x,e.y-cue.y)>6).sort((a,b)=>Math.hypot(a.x-cue.x,a.y-cue.y)-Math.hypot(b.x-cue.x,b.y-cue.y)).slice(0,2)}catch(e){}let px=cue.x,py=cue.y;for(const e of list){bolt(c,px,py,e.x,e.y-e.size*.4,COL.storm,Math.min(1,age/3));px=e.x;py=e.y-e.size*.4}}}
+   // enemy attack kinds (recorded by game_feel)
+   const tN=now();let lay=null;
+   for(const a of (window.__ffAtk||[])){if(!a.kind){if(!lay)try{lay=enemyLayout(s)}catch(e){lay=[]}const e=lay.find(x=>x.i===a.ei)||{};a.kind=e.boss?"slam":a.melee?"melee":(((e.art|0)+(a.ei|0))%3===1?"orb":"arrow");if(a.kind==="orb"){a.arrow=false;a.color="#8f7fb0"}else if(a.kind==="arrow"&&!a.melee){a.arrow=true}else if(a.kind==="melee"){a.color="#a85a4e"}}
+    if(a.kind==="slam"&&!reduced){const t=tN-a.t0;if(t>=420&&t<900){const k=(t-420)/480;c.save();c.globalAlpha=1-k;c.strokeStyle="#a85a4e";c.lineWidth=2;for(let i=0;i<5;i++){let x=a.hx,y=a.hy+20;c.beginPath();c.moveTo(x,y);for(let s2=0;s2<3;s2++){x+=(i-2)*8+(s2%2?5:-5);y-=10*Math.min(1,k*3);c.lineTo(x,y)}c.stroke()}c.lineWidth=3;c.beginPath();c.ellipse(a.hx,a.hy+22,30+k*40,6+k*6,0,0,7);c.stroke();c.restore();if(!a.shook&&t>=440){a.shook=true;const st=document.querySelector("#battleScreen .stage");if(st){st.classList.remove("ffShake");void st.offsetWidth;st.classList.add("ffShake")}}}}}
+   drawUlt(c,s,reduced)}catch(e){}return r}}
+ // ---------- ultimate ----------
+ const ULT_NAME={ko:{guard:"불굴의 방벽",archer:"은빛 화살비",mage:"업화의 낙하",rogue:"그림자 난무",cleric:"성광의 기둥",storm:"천둥 사슬"},en:{guard:"Unbroken Bulwark",archer:"Silver Arrow Rain",mage:"Falling Inferno",rogue:"Shadow Flurry",cleric:"Pillar of Light",storm:"Thunder Chain"},ja:{guard:"不屈の防壁",archer:"銀の矢の雨",mage:"業火の落下",rogue:"影の乱舞",cleric:"聖光の柱",storm:"雷の鎖"},"zh-Hans":{guard:"不屈壁垒",archer:"银箭之雨",mage:"业火坠落",rogue:"暗影乱舞",cleric:"圣光之柱",storm:"雷霆锁链"}};
+ const lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko";
+ let ULT=null;window.ffUlt=()=>ULT;window.ffPlayUlt=u=>{ULT={...u,t0:now()}};
+ function drawUlt(c,s,reduced){if(!ULT)return;const t=now()-ULT.t0;if(t<0)return;if(t>1700){ULT=null;return}const W=c.canvas.width/(c.getTransform?c.getTransform().a||1:1),H=c.canvas.height/(c.getTransform?c.getTransform().d||1:1);const id=ULT.id,col=COL[id]||"#e9dfc2";
+  c.save();const fade=t<150?t/150:t>1400?1-(t-1400)/300:1;c.globalAlpha=.66*fade;c.fillStyle="#060a0c";c.fillRect(0,0,W,H);c.globalAlpha=1;
+  let lay=[];try{lay=enemyLayout(s)}catch(e){}const k=Math.min(1,Math.max(0,(t-350)/700));
+  if(t>=350&&t<1300){c.save();c.lineCap="round";
+   if(id==="guard"){c.strokeStyle=col;c.lineWidth=6;c.globalAlpha=1-k*.6;c.beginPath();c.moveTo(0,250-k*170);c.quadraticCurveTo(W/2,232-k*190,W,250-k*170);c.stroke();c.lineWidth=2;c.globalAlpha=.5*(1-k);c.strokeRect(14,240,W-28,26)}
+   if(id==="archer"){for(let i=0;i<22;i++){const x=(i*53)%W,y=-20+((k*1.4+i*.07)%1)*(H*.7);c.strokeStyle="rgba(217,223,220,.55)";c.lineWidth=1.5;c.beginPath();c.moveTo(x-6,y-18);c.lineTo(x,y);c.stroke();sq(c,x,y,3,col)}}
+   if(id==="mage"){for(const e of lay.slice(0,8)){const fy=-30+(e.y-e.size*.3+30)*Math.min(1,k*1.6);if(k<.62){c.fillStyle=col;c.beginPath();c.arc(e.x,fy,6,0,7);c.fill();sq(c,e.x,fy-10,3,"#cdb37a")}else{const q=(k-.62)/.38;c.globalAlpha=.6*(1-q);c.fillStyle="#a85a4e";c.beginPath();c.ellipse(e.x,e.y-e.size*.3,10+q*22,6+q*10,0,0,7);c.fill();c.globalAlpha=1}}}
+   if(id==="rogue"){for(const [i,e] of lay.slice(0,8).entries()){const q=Math.max(0,Math.min(1,k*2.2-i*.15));if(!q)continue;const r=13*q,x=e.x,y=e.y-e.size*.4;c.strokeStyle=col;c.lineWidth=3;c.globalAlpha=1-Math.max(0,q-.7)/.3*.6;c.beginPath();c.moveTo(x-r,y-r);c.lineTo(x+r,y+r);c.moveTo(x+r,y-r);c.lineTo(x-r,y+r);c.stroke()}c.globalAlpha=1}
+   if(id==="cleric"){for(const e of lay.slice(0,6)){const g=c.createLinearGradient(0,0,0,e.y);g.addColorStop(0,"rgba(227,217,174,0)");g.addColorStop(1,"rgba(227,217,174,"+(.5*(1-k*.6))+")");c.fillStyle=g;c.fillRect(e.x-9,0,18,e.y+4)}for(let i=0;i<10;i++)sq(c,20+i*(W-40)/9,258-((i+Math.floor(t/90))%3)*4,3,"#8fb5a6")}
+   if(id==="storm"){let px=W/2,py=-10;for(const e of lay.slice(0,7)){bolt(c,px,py,e.x,e.y-e.size*.4,col,Math.min(1,k*2));px=e.x;py=e.y-e.size*.4}}
+   c.restore()}
+  // hero cut-in + name plate (slot tone)
+  const inK=Math.min(1,t/220),outK=t>1300?Math.min(1,(t-1300)/350):0,sz=96,hx=W/2-sz/2+(1-inK)*-60+outK*60,hy=H*.42-sz/2;
+  c.globalAlpha=fade;try{c.imageSmoothingEnabled=false;drawAtlas(c,equippedHero(s,id).id,hx,hy,sz,false)}catch(e){}
+  const nm=(ULT_NAME[lang()]||ULT_NAME.ko)[id]||"";c.font="700 17px Georgia, serif";const tw=c.measureText(nm).width+28,bx=W/2-tw/2,by=hy+sz+4;c.fillStyle="rgba(12,19,22,.92)";c.fillRect(bx,by,tw,26);c.strokeStyle="#7f7a6a";c.lineWidth=1;c.strokeRect(bx+.5,by+.5,tw-1,25);c.fillStyle="#a88a52";c.fillRect(bx,by,tw,2);c.fillStyle="#e9dfc2";c.textAlign="center";c.textBaseline="middle";c.fillText(nm,W/2,by+14);
+  if(ULT.dmg&&t>700){c.font="800 15px system-ui";c.fillStyle="#cfa194";c.fillText("-"+ULT.dmg.toLocaleString(),W/2,by+42)}
+  c.restore()}
+ if(typeof spin==="function"){const prevSpin=spin;spin=function(g){const r=prevSpin.apply(this,arguments);try{if(r&&r.ult&&typeof game!=="undefined"&&g===game&&!red()){const u=r.ult;const delay=typeof speed!=="undefined"&&speed===2?650:1100;setTimeout(()=>{ULT={...u,t0:now()};const st=document.querySelector("#battleScreen .stage");if(st){st.classList.remove("ffShake");void st.offsetWidth;st.classList.add("ffShake")}if(window.FF_SFX){window.FF_SFX.horn(true);setTimeout(()=>window.FF_SFX.clear(),600)}},delay)}}catch(e){}return r}}
+}catch(e){console.error("attack_fx",e)}})();
+
+</script><script>
+/* v0.12.13 — approved mock4 (owner: "상점이 메인에 잘 안 보이면 구매가 어려울 듯").
+   1) "상점" tab in the bottom menu (before 더보기) with a small "무료" badge while today's free supply is left;
+   2) two cards above 원정 시작: free supply (opens the 5s video / rewarded ad) and the one-time first expedition pack;
+   3) the same two picks at the top of the shop. Prices and rewards are unchanged (SHOP_PRICES / VIDEO_MATERIALS).
+   Cards only show what can really be done here: release builds without a store or ad plugin hide them (FF_BILLING rules). */
+(function(){try{
+ const $i=id=>document.getElementById(id),lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko";
+ const TX={ko:{shop:"상점",free:"무료",supply:"무료 보급",supplySub:n=>"재료 +"+(typeof VIDEO_MATERIALS!=="undefined"?VIDEO_MATERIALS:2)+" · 오늘 "+n+"/3",get:"받기",pack:"첫 원정 팩",packSub:"재료 12 · 1회 한정",pick:"오늘 추천"},
+  en:{shop:"SHOP",free:"FREE",supply:"Free supply",supplySub:n=>"Materials +"+(typeof VIDEO_MATERIALS!=="undefined"?VIDEO_MATERIALS:2)+" · "+n+"/3 today",get:"Claim",pack:"First Expedition Pack",packSub:"12 materials · once",pick:"Today's picks"},
+  ja:{shop:"ショップ",free:"無料",supply:"無料補給",supplySub:n=>"素材+"+(typeof VIDEO_MATERIALS!=="undefined"?VIDEO_MATERIALS:2)+"・本日"+n+"/3",get:"受取",pack:"初遠征パック",packSub:"素材12・1回限定",pick:"今日のおすすめ"},
+  "zh-Hans":{shop:"商店",free:"免费",supply:"免费补给",supplySub:n=>"材料+"+(typeof VIDEO_MATERIALS!=="undefined"?VIDEO_MATERIALS:2)+" · 今日"+n+"/3",get:"领取",pack:"首次远征礼包",packSub:"材料12 · 限1次",pick:"今日推荐"}};
+ const tx=k=>(TX[lang()]||TX.ko)[k];
+ const st=document.createElement("style");st.textContent=`
+nav.nav{display:flex!important;flex-wrap:nowrap!important}nav.nav>button{flex:1 1 0!important;min-width:0!important}
+.ffShopTab{position:relative}.ffShopTab .ffBadge{position:absolute;top:2px;right:6px;padding:0 4px;height:13px;border-radius:7px;background:#a85a4e;color:#f3e6dc;font:800 9px/13px system-ui;box-shadow:0 0 0 1.5px #0b1317}
+.ffShopTab .ffBadge[hidden]{display:none}
+.ffOffers{position:absolute;left:10px;right:10px;z-index:45;display:flex;gap:6px}
+.ffOffers[hidden]{display:none}
+.ffOffer{flex:1;min-width:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;border-style:solid;border-width:9px 12px;border-image:var(--ffplate) 26 36 fill stretch}
+.ffOffer .face{display:flex;align-items:center;gap:6px;padding:5px 6px;background:linear-gradient(180deg,#e9e2cc 0%,#d6ccb0 55%,#bfb394 100%);color:#2b261d;box-shadow:inset 0 2px 6px #fff6,inset 0 -6px 10px #0003;text-align:left}
+.ffOffer canvas{width:28px;height:28px;image-rendering:pixelated;flex:none}
+.ffOffer b{display:block;font:700 12.5px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ffOffer small{display:block;font:600 11px system-ui;color:#4a3f30;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ffOffer .pill{margin-left:auto;flex:none;font:800 11px system-ui;padding:4px 7px;background:#4a6f62;color:#eef3ee;border-radius:3px}
+.ffOffer .price{margin-left:auto;flex:none;font:800 12px system-ui}
+.ffOffer.best{box-shadow:0 0 0 2px #a88a52,0 0 10px #a88a5266}
+.ffOffer[hidden]{display:none}
+.ffShopPicks{margin:6px 0 10px}.ffShopPicks h4{margin:0 0 4px;font:700 12px Georgia,serif;color:#cdbf9c}.ffShopPicks .ffOffers{position:static;flex-direction:column}`;(document.head||document.body).appendChild(st);
+ const rel=()=>typeof FF_BILLING!=="undefined"&&FF_BILLING.release;
+ const hasAd=()=>!!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob);
+ const hasStore=()=>{try{return !rel()||(FF_BILLING.provider&&FF_BILLING.provider!=="test")}catch(e){return !rel()}};
+ const freeLeft=()=>{try{if(typeof FF_PLATFORM!=="undefined"&&FF_PLATFORM!=="mobile")return 0;if(rel()&&!hasAd())return 0;return videoRemaining(game)}catch(e){return 0}};
+ const packOk=()=>{try{const c=game.s.meta.commerce;return hasStore()&&!c.shopOwned.includes("starter")}catch(e){return false}};
+ const price=()=>{try{return"₩"+SHOP_PRICES.starter.toLocaleString("ko-KR")}catch(e){return""}};
+ const paint=root=>root.querySelectorAll("canvas[data-ff]").forEach(c=>{try{paintItem(c,c.dataset.ff)}catch(e){}});
+ function offersHTML(){const n=freeLeft();return '<button type="button" class="ffOffer" data-ffoffer="supply" '+(n?"":"hidden")+'><div class="face"><canvas width="48" height="48" data-ff="forge"></canvas><div style="min-width:0"><b>'+tx("supply")+'</b><small>'+tx("supplySub")(n)+'</small></div><span class="pill">'+tx("get")+'</span></div></button><button type="button" class="ffOffer best" data-ffoffer="starter" '+(packOk()?"":"hidden")+'><div class="face"><canvas width="48" height="48" data-ff="supply"></canvas><div style="min-width:0"><b>'+tx("pack")+'</b><small>'+tx("packSub")+'</small></div><span class="price">'+price()+'</span></div></button>'}
+ function act(kind,inShop){if(typeof previewSession!=="undefined"&&previewSession)return;if(kind==="supply"){if(!inShop)openShop("home");if(typeof startVideo==="function")startVideo()}else{if(!inShop)openShop("home");setTimeout(()=>{const b=document.querySelector('#modal [data-shop-item="starter"]');if(b){b.scrollIntoView({block:"center"});if(!b.disabled)b.click()}},60)}}
+ function wire(root,inShop){root.querySelectorAll("[data-ffoffer]").forEach(b=>b.onclick=()=>act(b.dataset.ffoffer,inShop))}
+ // 1) bottom-menu tab
+ function ensureTab(){const nav=document.querySelector("nav.nav");if(!nav||nav.querySelector(".ffShopTab"))return;const more=$i("cMore");const b=document.createElement("button");b.type="button";b.className="ffShopTab";b.dataset.en="SHOP";b.innerHTML='<canvas width="48" height="48" data-ff="coin" aria-hidden="true"></canvas><span class="ffTabLabel">'+tx("shop")+'</span><span class="ffBadge" hidden>'+tx("free")+'</span>';b.onclick=()=>{if(typeof openShop==="function")openShop("home")};nav.insertBefore(b,more||null);paint(b)}
+ // 2) lobby cards
+ let lobbyBox=null;
+ function lobby(){const home=$i("homeScreen"),ex=$i("expedition");if(!home||home.hidden||!ex||!ex.offsetParent){if(lobbyBox)lobbyBox.hidden=true;return}
+  if(!lobbyBox){lobbyBox=document.createElement("div");lobbyBox.className="ffOffers";document.body.appendChild(lobbyBox)}
+  const key=freeLeft()+":"+packOk()+":"+lang();if(lobbyBox.dataset.k!==key){lobbyBox.dataset.k=key;lobbyBox.innerHTML=offersHTML();paint(lobbyBox);wire(lobbyBox,false)}
+  const any=lobbyBox.querySelector("[data-ffoffer]:not([hidden])");const ov=$i("overlay"),modalOpen=!!(ov&&!ov.hidden);lobbyBox.hidden=!any||modalOpen;
+  const r=ex.getBoundingClientRect();lobbyBox.style.position="fixed";lobbyBox.style.top=Math.round(r.top-62)+"px"}
+ // 3) shop top picks
+ if(typeof renderShop==="function"){const prev=renderShop;renderShop=function(){const r=prev.apply(this,arguments);try{const m=$i("modal"),h=m&&m.querySelector("h2");if(h&&!m.querySelector(".ffShopPicks")&&(freeLeft()||packOk())){const d=document.createElement("div");d.className="ffShopPicks";d.innerHTML='<h4>'+tx("pick")+'</h4><div class="ffOffers">'+offersHTML()+'</div>';h.after(d);paint(d);wire(d,true)}}catch(e){}return r}}
+ setInterval(()=>{try{ensureTab();const tab=document.querySelector(".ffShopTab");if(tab){const bd=tab.querySelector(".ffBadge");bd.hidden=!freeLeft();const lb=tab.querySelector(".ffTabLabel");if(lb.textContent!==tx("shop")){lb.textContent=tx("shop");bd.textContent=tx("free")}}lobby()}catch(e){}},300);
+}catch(e){console.error("shop_entry",e)}})();
 
 </script><script>ffInitLanguage()</script></body></html>
 
