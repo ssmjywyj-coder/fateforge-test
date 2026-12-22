@@ -4721,7 +4721,7 @@ body:not(.ffBand).ffBattleOn .ffWaveBanner{top:auto!important;bottom:6px!importa
   const key=dailyKey(),best=(meta.dailyBest||{})[String(key)]||0;
   const tiers=Array.from({length:11},(_,a)=>'<button type="button" data-tier="'+a+'" class="'+(a===pick?"on":a<=cap?"ok":"")+'" '+(a>cap?"disabled":"")+'>'+a+'</button>').join("")+'<button type="button" disabled>'+"·"+'</button>';
   const m=ascMods(pick);
-  sheet.innerHTML='<div class="box"><div class="in"><h3>'+t("depart")+'</h3><div class="lbl">'+t("tier")+'</div><div class="ffTiers">'+tiers+'</div><div class="desc">'+t("tierDesc")(pick,m)+'<br>'+(gate()&&max>0?t("full")+" · "+t("payB"):t("tierNext")(max+1))+'</div>'+(isDemo()?"":'<button type="button" class="card" data-daily="1"><div class="face"><b>'+t("daily")+'</b><small>'+t("dailySub")(best)+'</small></div></button>')+'<button type="button" class="go" data-go="1">'+t("go")+'</button></div></div>';
+  sheet.innerHTML='<div class="box"><div class="in"><h3>'+t("depart")+'</h3><div class="lbl">'+t("tier")+'</div><div class="ffTiers">'+tiers+'</div><div class="desc">'+t("tierDesc")(pick,m)+'<br>'+(gate()&&max>0?t("full")+" · "+t("payB"):t("tierNext")(max+1))+'</div>'+(isDemo()?"":'<button type="button" class="card" data-daily="1"><div class="face"><b>'+t("daily")+'</b><small>'+t("dailySub")(best)+(window.ffDailyLeft?window.ffDailyLeft():"")+'</small></div></button>')+'<button type="button" class="go" data-go="1">'+t("go")+'</button></div></div>';
   sheet.querySelectorAll("[data-tier]").forEach(b=>b.onclick=()=>{pick=+b.dataset.tier;openDepart(go)});
   sheet.querySelector("[data-go]").onclick=()=>{sheet.hidden=true;go(pick,false)};
   const d=sheet.querySelector("[data-daily]");if(d)d.onclick=()=>{sheet.hidden=true;go(0,true)};
@@ -4739,6 +4739,9 @@ body:not(.ffBand).ffBattleOn .ffWaveBanner{top:auto!important;bottom:6px!importa
  if(typeof advance==="function"){const prevAdv=advance;advance=function(g){try{if(typeof game!=="undefined"&&g===game&&g.s.phase==="regionClear"&&g.s.wave===18&&g.s.mode==="campaignFull"&&!g.s.daily&&gateOn()&&gate()){endSheet();return false}}catch(e){}return prevAdv.apply(this,arguments)}}
  setInterval(()=>{try{drawRow();holdHint()}catch(e){}},200);
 }catch(e){console.error("v013_ui",e)}})();
+
+/* v0.14.5: daily challenge countdown (daily key is UTC-based) */
+window.ffDailyLeft=function(now){try{const d=new Date(now||Date.now()),nx=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1),m=Math.max(1,Math.ceil((nx-d.getTime())/60000)),h=Math.floor(m/60),mm=m%60,L=(typeof ffLanguage!=="undefined"?ffLanguage:"ko");const f={ko:(h?h+"시간 ":"")+(h?"":mm+"분 ")+"뒤 새 도전",en:"new in "+(h?h+"h":mm+"m"),ja:"次の挑戦まで"+(h?h+"時間":mm+"分"),"zh-Hans":(h?h+"小时":mm+"分钟")+"后刷新"}[L];return f?" · "+f:""}catch(e){return""}};
 
 </script><script>
 /* v0.13.1 perf guard (CPU×6 test: 7.5fps with 30 enemies + glow). Watches frame times; if the median of the last ~60 frames
