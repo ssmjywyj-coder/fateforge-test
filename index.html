@@ -655,7 +655,8 @@ function ascMods(a){a=Math.max(0,Math.min(ASC_MAX,a|0));return{hp:1+.05*a+(a>=6?
 function ascUnlocked(meta){return Math.min(ASC_MAX,cleanMeta(meta).ascCleared+1)}
 function dailyKey(d=new Date()){return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
 function dailySeed(key){let h=2166136261;for(const ch of String(key)+"fateforge-daily"){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h}
-function createDaily(key,meta,loadout){const g=createGame(dailySeed(key),meta,"campaignFull",loadout,true);g.s.daily=key;g.s.ascension=4;return g}
+const DAILY_TIER=2;/* v0.14.8: was 4; a first-day player on the real screen often fell at waves 2-6 */
+function createDaily(key,meta,loadout){const g=createGame(dailySeed(key),meta,"campaignFull",loadout,true);g.s.daily=key;g.s.ascension=DAILY_TIER;return g}
 function synergyState(s,formation=s.formation){
  const rule=SYNERGY_RULES[formation];
  if(!rule||s.mode!=="campaignFull"||!s.energyMode)return null;
