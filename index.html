@@ -650,7 +650,7 @@ const BOND_ON=3,BOND_STRONG=6;/* v0.13.1: playtest showed all 12 bonds lit by wa
 function bondState(s){if(s.mode!=="campaignFull"||!s.energyMode)return[];const pt=Array.isArray(s.party)&&s.party.length>=3&&s.party.length<6?s.party:null;/* v0.14.1: with a main squad only its bonds can fire (matches the picker preview) */return BONDS.map(b=>{const inParty=!pt||b.ids.every(id=>pt.includes(id)),have=b.ids.filter(id=>(s.units[id]||0)>=BOND_ON).length,active=inParty&&have===b.ids.length,strong=active&&b.ids.every(id=>(s.units[id]||0)>=BOND_STRONG);return{...b,have,active,strong,inParty,mult:active?(strong?1.5:1):0}})}
 function bondSum(s,key,type){const v=bondState(s).reduce((a,b)=>b.active&&b[key]&&(!b.types||!type||b.types.includes(type))?a+b[key]*b.mult:a,0);return hasRelic(s,"bondSeal")?v*1.5:v}
 /* v0.13.0 expedition tiers (원정 등급) 0..10: unlocked by reaching region 5 (wave 30) on the tier below. */
-const ASC_MAX=10,TUNE={hp:1.1,atk:1.05,energy:1,partyPow:1.09,partyDef:1.09,partyFocus:2,holdBoost:0}/* energy/party: prepared options, off until owner approves *//* v0.13.1: bonds need 3 copies and values ×2 (readable numbers); official sim v2 29.0 */;
+const ASC_MAX=10,TUNE={hp:1.1,atk:1.05,energy:1,partyPow:1.09,partyDef:1.09,partyFocus:2,holdBoost:0,pairStrike:.06}/* energy/party: prepared options, off until owner approves *//* v0.13.1: bonds need 3 copies and values ×2 (readable numbers); official sim v2 29.0 */;
 function ascMods(a){a=Math.max(0,Math.min(ASC_MAX,a|0));return{hp:1+.05*a+(a>=6?.04:0),atk:a>=3?Math.floor(a/3):0,bossHp:a>=3?1.1:1,heal:a>=5?-3:0,skull:a>=7?3:0,noReroll:a>=9}}
 function ascUnlocked(meta){return Math.min(ASC_MAX,cleanMeta(meta).ascCleared+1)}
 function dailyKey(d=new Date()){return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
@@ -751,6 +751,8 @@ function spinV2(g){let s=g.s,w=slotWeights(s),result=[],imprint=imprintState(s).
  let stars=cnt("star"),roulette=false;if(stars){s.fateStars=Math.min(3,(s.fateStars||0)+stars);if(s.fateStars>=3){s.fateStars=0;s.roulettePending=true;roulette=true;msg.push("운명의 룰렛!")}else msg.push("운명의 별 "+s.fateStars+"/3")}
  // v0.12.13 jackpot: 3 matching hero runes = that hero's field ultimate (owner: "슬롯의 영향이 더 강했으면").
  let ult=null;if(hm>=3&&top){const UM=typeof ULT_MULT!=="undefined"?ULT_MULT:.3;if(s.phase==="battle"&&s.enemyHp>1){let dmg=Math.round(s.enemyMax*UM*(top==="mage"||top==="storm"?1.15:1)*(call===top?1.2:1)*(1+bondSum(s,"ult"))*(hasRelic(s,"ultTome")?1.3:1)*(1+relicLinkSum(s,"ult"))),done=Math.min(dmg,s.enemyHp-1);s.enemyHp-=done;ult={id:top,dmg:done};heroMasteryUlt(s,top);if(top==="cleric"){let h=Math.min(12,100-s.hp);s.hp+=h;ult.heal=h}if(top==="guard"){s.shield=(s.shield||0)+6;ult.shield=6}}else{charge+=12;ult={id:top,dmg:0}}msg.unshift("필살기!")}
+ // v0.15.2 pair strike: 2 matching hero runes in battle = a small immediate hit (owner 12/23 14:48 "게임 재미를 높이기 위해"; TUNE.pairStrike share of enemy max HP).
+ let pair=null;if(hm===2&&top&&!ult&&(TUNE.pairStrike||0)>0&&s.phase==="battle"&&s.enemyHp>1){let dmg=Math.round(s.enemyMax*TUNE.pairStrike*(call===top?1.2:1)),done=Math.min(dmg,s.enemyHp-1);s.enemyHp-=done;pair={id:top,dmg:done};msg.push("연계 공격")}
  charge=Math.round(charge*(1+bondSum(s,"charge")));
  s.charge=Math.min(100,s.charge+charge+(heroes.length?s.chargeBonus:0));
  s.message=(unique===1?"삼중 공명 · 영웅 강화!":unique===2?"쌍룬 공명 · 스킬 충전":heroes.length?"원정대 룬 획득":"")+(msg.length?(heroes.length?" · ":"")+msg.join(" · "):"");
@@ -758,7 +760,7 @@ function spinV2(g){let s=g.s,w=slotWeights(s),result=[],imprint=imprintState(s).
  const awBefore=(s.awakened||[]).length;evolutionCheck(s);const newAwaken=(s.awakened||[]).slice(awBefore);
  s.nudgeReady=null;{const sym=["bomb","heal"].includes(result.find(k=>cnt(k)===2))?result.find(k=>cnt(k)===2):hm===2&&top?top:null;if(sym&&s.nudgeUsedWave!==s.wave){const oi=result.findIndex(k=>k!==sym);if(oi>=0)s.nudgeReady={i:oi,sym}}}
  const jackpot=bombs===3?"bomb":heals===3?"heal":skulls===3?"skull":stars===3?"star":unique===1?"hero":null;
- return{reels:result,unique,charge,relic,bomb,heal,skulls,refund,backfire,shiny,held:hold?hold.i:null,evoPending:s.evoPending||null,newAwaken,nudge:s.nudgeReady?{...s.nudgeReady}:null,stars,roulette,fateStars:s.fateStars||0,freeSpins:s.freeSpins||0,jackpot,ult,boost:w.boost,slot:2,call:call?{id:call,hit:callHit}:null,...(imprint?{imprint}:{})}}
+ return{reels:result,unique,charge,relic,bomb,heal,skulls,refund,backfire,shiny,held:hold?hold.i:null,evoPending:s.evoPending||null,newAwaken,nudge:s.nudgeReady?{...s.nudgeReady}:null,stars,roulette,fateStars:s.fateStars||0,freeSpins:s.freeSpins||0,jackpot,ult,pair,boost:w.boost,slot:2,call:call?{id:call,hit:callHit}:null,...(imprint?{imprint}:{})}}
 function startBattle(g){let s=g.s;if(s.phase!=="prep"||s.starterPending)return false;if(s.slotVersion===2)s.overdrives=0;let w=waveInfo(s.wave,s.mode,s.routeVersion,s);s.enemyMax=w.maxHp;s.enemyHp=w.maxHp;{const op=bondSum(s,"open"),rg=bondSum(s,"regen")+(hasRelic(s,"masonHammer")?3:0),en=bondSum(s,"energy")+(hasRelic(s,"quickHands")?10:0);if(op>0)s.enemyHp=Math.max(1,Math.round(s.enemyHp*(1-op)));if(rg>0)s.hp=Math.min(100,s.hp+Math.round(rg));if(en>0)s.spinEnergy=Math.min(100,(s.spinEnergy||0)+Math.round(en))}s.turn=0;s.shield=0;s.slowTurns=0;s.boostTurns=0;s.echoTurns=0;s.dotTurns=0;s.dotDamage=0;s.dotBurst=0;s.counterPower=0;s.bossInterruptedAt=0;s.bossMasteryInterrupted=false;s.enemyCounterAt=0;s.bossEvent=null;s.phase="battle";s.message="원정대 교전 중";return true}
 function skill(g){let s=g.s;if(s.phase!=="battle"||s.charge<40||s.enemyHp<=0)return null;let h=equippedHero(s,s.selected),n=s.units[s.selected]||0;if(!n)return null;const orderForecast=fieldOrderForecast(s);s.charge-=40;let echo=(s.echoTurns||0)>0;if(echo)s.echoTurns=0;let cue=bossCue(s),interrupted=!!(cue&&!cue.interrupted);const threat=enemyCue(s),enemyCountered=!!(threat&&!threat.interrupted&&threat.roles.includes(s.selected));if(enemyCountered){s.enemyCounterAt=threat.next;s.shield+=5}let imprintEarned=false;if(interrupted){s.bossInterruptedAt=cue.next;if(imprintEligible(s)&&s.imprintWave!==s.wave){s.imprintWave=s.wave;if(!s.imprintReady){s.imprintReady=true;s.imprintTarget=null;imprintEarned=true}}}let dmg=Math.round((18+6*lvl(n)+rawPower(s)*.65));let heal=0;if(h.type==="tank"){heal=10+lvl(n)*3;s.shield+=12+lvl(n)*2;dmg=Math.round(dmg*.50)}if(h.type==="heal"){heal=18+lvl(n)*5;dmg=Math.round(dmg*.42)}if(h.type==="single"&&waveInfo(s.wave,s.mode,s.routeVersion,s).type==="boss")dmg=Math.round(dmg*1.55);if(h.type==="swarm"&&waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm")dmg=Math.round(dmg*1.65);if(h.id==="storm")s.shield+=8;switch(h.id){case "isolde":heal=0;s.shield+=5;s.slowTurns=Math.max(s.slowTurns||0,2);break;case "fynn":dmg=Math.round((18+6*lvl(n)+rawPower(s)*.65)*(waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm"?1.7:1.08));break;case "neria":dmg=Math.round(dmg*1.06);s.slowTurns=Math.max(s.slowTurns||0,2);break;case "kira":dmg=Math.round((18+6*lvl(n)+rawPower(s)*.65)*(waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm"?1.65:1.15));break;case "mira":heal=Math.round(heal*.4);s.shield+=(s.mode==="campaignFull"&&s.energyMode?16:20)+lvl(n)*3;break;case "zephyr":dmg=Math.round(dmg*.7);s.boostTurns=Math.max(s.boostTurns||0,3);break;
 case "orin":heal=0;dmg=Math.round(dmg*(waveInfo(s.wave,s.mode,s.routeVersion,s).type==="swarm"?1.9:1.15));s.shield+=7+lvl(n);break;
@@ -1862,6 +1864,7 @@ const FF_LOCALE_ROWS=`
 제련|Forge|鍛造|锻造
 삼중 공명|Triple resonance|三重共鳴|三重共鸣
 쌍룬 공명|Double resonance|双ルーン共鳴|双符文共鸣
+연계 공격|Pair strike|連携攻撃|连携攻击
 빠른 진행|Auto advance|高速進行|自动推进
 음소거|Muted|消音|静音
 보스 패턴|Boss move|ボス行動|首领招式
@@ -4255,7 +4258,7 @@ body.ffSkin #battleScreen #fight small{display:none!important}
  const TARGETS=[()=>$i("field"),()=>$i("party")||document.querySelector("#battleScreen .party"),()=>document.querySelector("#battleScreen .forgeMechanical"),()=>$i("party")||document.querySelector("#battleScreen .party"),()=>$i("reels"),()=>$i("ffEnergy"),()=>$i("skillButton")&&$i("skillButton").offsetParent?$i("skillButton"):document.querySelector("#battleScreen .cSkill")||$i("skillButton"),()=>$i("spin")];
 /* v0.13.1 owner review "첫 1분 정보가 너무 많아요": 8 steps -> 3 (slot, merge, energy). Enemies/auto-fight are visible on their own;
     skill and special runes are pointed out by the coach line when they matter. */
- {const PICK=[2,3,5],END={ko:" 막히면 금색 화살표를 따라가세요.",en:" Stuck? Follow the brass arrow.",ja:" 迷ったら金色の矢印へ。","zh-Hans":" 卡住了就跟着金色箭头。"},SLOT3={ko:"3개 = 필살기!",en:"3 = ultimate!",ja:"3つ = 必殺技！","zh-Hans":"3个 = 必杀！"};
+ {const PICK=[2,3,5],END={ko:" 막히면 금색 화살표를 따라가세요.",en:" Stuck? Follow the brass arrow.",ja:" 迷ったら金色の矢印へ。","zh-Hans":" 卡住了就跟着金色箭头。"},SLOT3={ko:"2개 = 연계 공격 · 3개 = 필살기!",en:"2 = pair strike · 3 = ultimate!",ja:"2つ = 連携攻撃・3つ = 必殺技！","zh-Hans":"2个 = 连携攻击 · 3个 = 必杀！"};
   for(const k of Object.keys(STEPS)){const a=STEPS[k].filter((_,i)=>PICK.includes(i)).map(x=>[...x]);if(a[0])a[0][1]=a[0][1].replace(/3(개|つ|个)?\s*[=＝]\s*[^!！]*[!！]?$|3 = big power up!$/,SLOT3[k]||SLOT3.en);if(a[2])a[2][1]+=END[k]||END.en;STEPS[k]=a}
   const tg=TARGETS.filter((_,i)=>PICK.includes(i));TARGETS.length=0;TARGETS.push(...tg)}
  let step=0,running=false;
@@ -4891,6 +4894,24 @@ body.ffFont12 .cDock .cell{white-space:nowrap;overflow:hidden;text-overflow:elli
   const id=cls(),rows=id?heroMasteryRows(game.s.meta,id):[];b.hidden=!rows.length;if(!rows.length)return;const ready=rows.some(r=>r.done&&!r.claimed);b.classList.toggle("ready",ready);b.innerHTML=t().btn+"<b>"+rows.filter(r=>r.done).length+" / "+rows.length+"</b>"}catch(e){}}
  if(typeof renderProfile==="function"){const prev=renderProfile;renderProfile=function(){const r=prev.apply(this,arguments);paint();return r}}
 }catch(e){console.error("mastery",e)}})();
+
+</script><script>
+/* v0.15.2 — pair strike FX (engine spinV2 → r.pair). A short, light version of the ultimate: hero-coloured slashes on the front enemies
+   and a small plate with the damage. No screen dim, no new art; colours copied from attack_fx.js COL (source: attack_fx.js v0.12.13). */
+(function(){try{
+ if(typeof document==="undefined")return;
+ const COL={guard:"#bcb9a6",archer:"#d9dfdc",mage:"#c98a5a",rogue:"#9d97b8",cleric:"#e3d9ae",storm:"#9fc7b8"};
+ const now=()=>typeof performance!=="undefined"?performance.now():Date.now(),red=()=>typeof prefs!=="undefined"&&prefs.reduced,lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko";
+ const NAME={ko:"연계 공격",en:"Pair strike",ja:"連携攻撃","zh-Hans":"连携攻击"};
+ let P=null;window.ffPair=()=>P;window.ffPlayPair=u=>{P={...u,t0:now()}};
+ if(typeof drawPortraitField==="function"){const prev=drawPortraitField;drawPortraitField=function(c,s,frame,reduced){const r=prev.apply(this,arguments);try{
+  if(P){const t=now()-P.t0;if(t>900)P=null;else if(t>=0){const W=c.canvas.width/(c.getTransform?c.getTransform().a||1:1),col=COL[P.id]||"#e9dfc2",k=Math.min(1,t/420);let lay=[];try{lay=enemyLayout(s)}catch(e){}
+   c.save();c.lineCap="round";
+   if(!reduced)for(const [i,e] of lay.slice(0,4).entries()){const q=Math.max(0,Math.min(1,k*1.8-i*.18));if(!q)continue;const x=e.x,y=e.y-e.size*.4,r2=11;c.globalAlpha=1-Math.max(0,q-.6)/.4;c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();c.moveTo(x-r2,y+r2*.6);c.lineTo(x-r2+2*r2*q,y+r2*.6-1.2*r2*q);c.stroke()}
+   const a=t<120?t/120:t>650?1-(t-650)/250:1;c.globalAlpha=Math.max(0,a);const nm=(NAME[lang()]||NAME.ko)+(P.dmg?"  -"+P.dmg.toLocaleString():"");c.font="700 13px Georgia, serif";const tw=c.measureText(nm).width+20,bx=W/2-tw/2,by=58-Math.min(1,t/200)*6;
+   c.fillStyle="rgba(12,19,22,.9)";c.fillRect(bx,by,tw,22);c.strokeStyle="#7f7a6a";c.lineWidth=1;c.strokeRect(bx+.5,by+.5,tw-1,21);c.fillStyle=col;c.fillRect(bx,by,tw,2);c.fillStyle="#e9dfc2";c.textAlign="center";c.textBaseline="middle";c.fillText(nm,W/2,by+12);c.restore()}}}catch(e){}return r}}
+ if(typeof spin==="function"){const prevSpin=spin;spin=function(g){const r=prevSpin.apply(this,arguments);try{if(r&&r.pair&&r.pair.dmg>0&&typeof game!=="undefined"&&g===game){const u=r.pair,delay=typeof speed!=="undefined"&&speed===2?600:1000;setTimeout(()=>{P={...u,t0:now()};try{if(window.FF_SFX&&window.FF_SFX.merge&&!red())window.FF_SFX.merge()}catch(e){}},delay)}}catch(e){}return r}}
+}catch(e){console.error("pair_fx",e)}})();
 
 </script><script>ffInitLanguage()</script></body></html>
 
