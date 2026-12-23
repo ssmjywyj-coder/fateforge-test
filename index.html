@@ -750,7 +750,7 @@ function spinV2(g){let s=g.s,w=slotWeights(s),result=[],imprint=imprintState(s).
  let backfire=0;if(skulls>=2){backfire=Math.min(Math.max(0,s.hp-1),skulls===3?12:5);s.hp-=backfire;msg.push(skulls===3?"저주! 성벽 -"+backfire:"역풍! 성벽 -"+backfire)}else if(skulls)msg.push("해골")
  let stars=cnt("star"),roulette=false;if(stars){s.fateStars=Math.min(3,(s.fateStars||0)+stars);if(s.fateStars>=3){s.fateStars=0;s.roulettePending=true;roulette=true;msg.push("운명의 룰렛!")}else msg.push("운명의 별 "+s.fateStars+"/3")}
  // v0.12.13 jackpot: 3 matching hero runes = that hero's field ultimate (owner: "슬롯의 영향이 더 강했으면").
- let ult=null;if(hm>=3&&top){const UM=typeof ULT_MULT!=="undefined"?ULT_MULT:.3;if(s.phase==="battle"&&s.enemyHp>1){let dmg=Math.round(s.enemyMax*UM*(top==="mage"||top==="storm"?1.15:1)*(call===top?1.2:1)*(1+bondSum(s,"ult"))*(hasRelic(s,"ultTome")?1.3:1)*(1+relicLinkSum(s,"ult"))),done=Math.min(dmg,s.enemyHp-1);s.enemyHp-=done;ult={id:top,dmg:done};heroMasteryUlt(s,top);if(top==="cleric"){let h=Math.min(12,100-s.hp);s.hp+=h;ult.heal=h}if(top==="guard"){s.shield=(s.shield||0)+6;ult.shield=6}}else{charge+=12;ult={id:top,dmg:0}}msg.unshift("필살기!")}
+ let ult=null;if(hm>=3&&top){const UM=typeof ULT_MULT!=="undefined"?ULT_MULT:.3;if(s.phase==="battle"&&s.enemyHp>1){let dmg=Math.round(s.enemyMax*UM*(top==="mage"||top==="storm"?1.15:1)*(call===top?1.2:1)*(1+bondSum(s,"ult"))*(hasRelic(s,"ultTome")?1.3:1)*(1+relicLinkSum(s,"ult"))),done=Math.min(dmg,s.enemyHp-1);s.enemyHp-=done;ult={id:top,dmg:done};heroMasteryUlt(s,top);/* v0.15.4: an ultimate also cuts a telegraphed boss pattern (owner 12/23 23:40 "재개해": boss fun, slot impact) */{const cue=bossCue(s);if(cue&&!cue.interrupted){s.bossInterruptedAt=cue.next;ult.cut=true;msg.push("필살기 차단")}}if(top==="cleric"){let h=Math.min(12,100-s.hp);s.hp+=h;ult.heal=h}if(top==="guard"){s.shield=(s.shield||0)+6;ult.shield=6}}else{charge+=12;ult={id:top,dmg:0}}msg.unshift("필살기!")}
  // v0.15.2 pair strike: 2 matching hero runes in battle = a small immediate hit (owner 12/23 14:48 "게임 재미를 높이기 위해"; TUNE.pairStrike share of enemy max HP).
  let pair=null;if(hm===2&&top&&!ult&&(TUNE.pairStrike||0)>0&&s.phase==="battle"&&s.enemyHp>1){let dmg=Math.round(s.enemyMax*TUNE.pairStrike*(call===top?1.2:1)),done=Math.min(dmg,s.enemyHp-1);s.enemyHp-=done;pair={id:top,dmg:done};msg.push("연계 공격")}
  charge=Math.round(charge*(1+bondSum(s,"charge")));
@@ -1865,6 +1865,7 @@ const FF_LOCALE_ROWS=`
 삼중 공명|Triple resonance|三重共鳴|三重共鸣
 쌍룬 공명|Double resonance|双ルーン共鳴|双符文共鸣
 연계 공격|Pair strike|連携攻撃|连携攻击
+필살기 차단|Ultimate interrupt|必殺技で中断|必杀打断
 빠른 진행|Auto advance|高速進行|自动推进
 음소거|Muted|消音|静音
 보스 패턴|Boss move|ボス行動|首领招式
@@ -4810,7 +4811,7 @@ window.ffDailyLeft=function(now){try{const d=new Date(now||Date.now()),nx=Date.U
  // ---------- holdBoost (engine option) ----------
  window.ffApplyFeatureTuning=()=>{try{if(typeof TUNE!=="undefined"){TUNE.holdBoost=F.holdBoost?.25:0}}catch(e){}};ffApplyFeatureTuning();
  // ---------- bossTele ----------
- const TT={ko:{before:"보스 ",after:n=>"까지 "+n+"턴",hint:"스킬로 끊을 수 있어요",cut:"끊었어요!"},en:{before:"Boss ",after:n=>" in "+n,hint:"Use a skill to interrupt",cut:"Interrupted!"},ja:{before:"ボス",after:n=>"まで"+n+"ターン",hint:"スキルで中断できる",cut:"中断！"},"zh-Hans":{before:"首领",after:n=>"还有"+n+"回合",hint:"用技能可以打断",cut:"已打断！"}};
+ const TT={ko:{before:"보스 ",after:n=>"까지 "+n+"턴",hint:"스킬·필살기로 끊어요",cut:"끊었어요!"},en:{before:"Boss ",after:n=>" in "+n,hint:"Skill or ultimate interrupts",cut:"Interrupted!"},ja:{before:"ボス",after:n=>"まで"+n+"ターン",hint:"スキル・必殺技で中断",cut:"中断！"},"zh-Hans":{before:"首领",after:n=>"还有"+n+"回合",hint:"技能或必杀可打断",cut:"已打断！"}};
  const st=document.createElement("style");st.textContent=`
 .ffTele{position:fixed;left:10px;right:10px;z-index:34;display:flex;align-items:center;gap:8px;padding:3px 8px;background:rgba(11,19,23,.95);box-shadow:inset 0 0 0 1px #a85a4e;color:#e9dfc2;font:700 13px system-ui;pointer-events:none}
 .ffTele[hidden]{display:none}.ffTele b{color:#cfa194}.ffTele .pips{display:flex;gap:3px}.ffTele .pips i{width:14px;height:6px;background:#a85a4e}.ffTele .pips i.off{background:#3b3731}
