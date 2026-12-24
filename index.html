@@ -458,7 +458,7 @@ function waveAffix(w,mode,rv,st){if(mode!=="campaignFull"||st&&st.challengeMode)
  return WAVE_AFFIXES[y<.08?"gold":["fire","frost","venom","shadow"][Math.floor((y-.08)/.92*4)%4]]}
 // v0.12.2 pacing: campaign enemies are sturdier so a wave lasts several turns (more spins per wave, readable fights). Challenges keep their tuned numbers.
 function wavePaceMult(w,mode,st){if(mode!=="campaignFull"||st&&st.challengeMode)return 1;return w<=6?3.2:w<=24?2.4:1.9}
-function waveInfo(w,mode,routeVersion=1,st){let x=waveInfoCore(w,mode,routeVersion);const pm=wavePaceMult(w,mode,st);if(pm!==1)x={...x,maxHp:Math.round(x.maxHp*pm),attack:x.attack*Math.pow(pm,-.012)}; /* v0.12.4: longer waves (several spins each), softer hits so the wall math stays fair */const a=waveAffix(w,mode,routeVersion,st);if(a){x={...x,maxHp:Math.round(x.maxHp*a.hp),attack:x.attack*a.atk,affix:a.id,affixName:a.name}}if((TUNE.hp!==1||TUNE.atk!==1)&&mode==="campaignFull"&&(!st||st.energyMode))x={...x,maxHp:Math.round(x.maxHp*TUNE.hp),attack:x.attack*TUNE.atk};if(st&&st.ascension>0){const m=ascMods(st.ascension);x={...x,maxHp:Math.round(x.maxHp*m.hp*(x.type==="boss"?m.bossHp:1)),attack:x.attack+m.atk}}return x}
+function waveInfo(w,mode,routeVersion=1,st){let x=waveInfoCore(w,mode,routeVersion);const pm=wavePaceMult(w,mode,st);if(pm!==1)x={...x,maxHp:Math.round(x.maxHp*pm),attack:x.attack*Math.pow(pm,-.012)}; /* v0.12.4: longer waves (several spins each), softer hits so the wall math stays fair */const a=waveAffix(w,mode,routeVersion,st);if(a){x={...x,maxHp:Math.round(x.maxHp*a.hp),attack:x.attack*a.atk,affix:a.id,affixName:a.name}}if((TUNE.hp!==1||TUNE.atk!==1)&&mode==="campaignFull"&&(!st||st.energyMode))x={...x,maxHp:Math.round(x.maxHp*TUNE.hp),attack:x.attack*TUNE.atk};/* v0.15.9 first-region grace: on tier 0 the first 6 waves hit 20% softer. Found by playing: a passive first-time player often fell at waves 4-6 before seeing a boss. Tiers 1+, daily and later regions are unchanged. */if((TUNE.graceAtk||1)<1&&mode==="campaignFull"&&st&&st.energyMode&&!(st.ascension>0)&&!st.daily&&w<=6)x={...x,attack:x.attack*TUNE.graceAtk};if(st&&st.ascension>0){const m=ascMods(st.ascension);x={...x,maxHp:Math.round(x.maxHp*m.hp*(x.type==="boss"?m.bossHp:1)),attack:x.attack+m.atk}}return x}
 function waveInfoBase(w){let type=w%5===0?"boss":w%3===0?"swarm":"normal";return{type,name:type==="boss"?"심연의 파수꾼":type==="swarm"?"그림자 군단":"황혼의 침입자",maxHp:Math.round((105+44*w+8.2*w*w)*(type==="boss"?1.38:type==="swarm"?1.04:1)),attack:5+2.12*w+(type==="boss"?4:type==="swarm"?2:0)}}
 const WAVE_HP_SCALE=[.64,.72,.83,.95,1.2,.92,1.02,1.08,1.13,1.32,1.02,1.12,1.19,1.29,1.4];
 const WAVE_ATK_SCALE=[.75,.8,.85,.95,1.08,.92,.99,1.04,1.08,1.22,1.02,1.06,1.1,1.16,1.26];
@@ -650,7 +650,7 @@ const BOND_ON=3,BOND_STRONG=6;/* v0.13.1: playtest showed all 12 bonds lit by wa
 function bondState(s){if(s.mode!=="campaignFull"||!s.energyMode)return[];const pt=Array.isArray(s.party)&&s.party.length>=3&&s.party.length<6?s.party:null;/* v0.14.1: with a main squad only its bonds can fire (matches the picker preview) */return BONDS.map(b=>{const inParty=!pt||b.ids.every(id=>pt.includes(id)),have=b.ids.filter(id=>(s.units[id]||0)>=BOND_ON).length,active=inParty&&have===b.ids.length,strong=active&&b.ids.every(id=>(s.units[id]||0)>=BOND_STRONG);return{...b,have,active,strong,inParty,mult:active?(strong?1.5:1):0}})}
 function bondSum(s,key,type){const v=bondState(s).reduce((a,b)=>b.active&&b[key]&&(!b.types||!type||b.types.includes(type))?a+b[key]*b.mult:a,0);return hasRelic(s,"bondSeal")?v*1.5:v}
 /* v0.13.0 expedition tiers (원정 등급) 0..10: unlocked by reaching region 5 (wave 30) on the tier below. */
-const ASC_MAX=10,TUNE={hp:1.1,atk:1.05,energy:1,partyPow:1.09,partyDef:1.09,partyFocus:2,holdBoost:0,pairStrike:.06}/* energy/party: prepared options, off until owner approves *//* v0.13.1: bonds need 3 copies and values ×2 (readable numbers); official sim v2 29.0 */;
+const ASC_MAX=10,TUNE={hp:1.1,atk:1.05,energy:1,partyPow:1.09,partyDef:1.09,partyFocus:2,holdBoost:0,pairStrike:.06,graceAtk:.8}/* energy/party: prepared options, off until owner approves *//* v0.13.1: bonds need 3 copies and values ×2 (readable numbers); official sim v2 29.0 */;
 function ascMods(a){a=Math.max(0,Math.min(ASC_MAX,a|0));return{hp:1+.05*a+(a>=6?.04:0),atk:a>=3?Math.floor(a/3):0,bossHp:a>=3?1.1:1,heal:a>=5?-3:0,skull:a>=7?3:0,noReroll:a>=9}}
 function ascUnlocked(meta){return Math.min(ASC_MAX,cleanMeta(meta).ascCleared+1)}
 function dailyKey(d=new Date()){return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
@@ -3573,8 +3573,12 @@ body.ffCompact #battleScreen #spin[data-free]:not([data-free=""])::after{content
   reaperMark:{ko:["사신의 표식","보스·정예 피해 +10%"],en:["Reaper's Mark","+10% vs boss & elite"],ja:["死神の印","ボス・精鋭へのダメージ+10%"],"zh-Hans":["死神印记","对首领·精英伤害+10%"]}};
  window.FF_RELIC_TEXT=RELIC_TEXT;
  const rt=(id,i)=>((RELIC_TEXT[id]||{})[lang()]||(RELIC_TEXT[id]||{}).ko||[id,""])[i];
- const panel=document.createElement("div");panel.className="evoPanel";panel.hidden=true;stage.appendChild(panel);
- function heroCard(id,act){const h=typeof rosterHero==="function"?rosterHero(id):null;if(!h)return"";return '<button type="button" class="evoCard" data-'+act+'="'+id+'"><div class="heroArt evoArt" data-art="'+id+'"></div><b>'+(typeof HERO_NAMES!=="undefined"&&HERO_NAMES[id]?HERO_NAMES[id]:h.name)+'</b><small>'+L(h.skill||"")+'</small></button>'}
+ const panel=document.createElement("div");panel.className="evoPanel";panel.hidden=true;document.body.appendChild(panel);
+ /* v0.15.9: the panel now lives on <body>, so it must step aside by itself: only on the battle screen, and never over a popup, sheet or the result screen (it used to sit under them inside the stage). */
+ const evoBlocked=()=>{try{if(typeof screen==="string"&&screen!=="battle")return true;const o=document.getElementById("overlay");if(o&&!o.hidden)return true;if(document.querySelector(".ffSheet:not([hidden]),.ffMstSheet:not([hidden]),dialog[open]"))return true;const ph=game.s.phase;return ph==="win"||ph==="lose"}catch(e){return false}};
+ setInterval(()=>{try{if(panel.hidden){if(panel.style.display)panel.style.display="";return}/* stale panel (new run, restored save, state replaced): nothing left to choose → close it so it can never block the screen */{const s=game.s,m=panel.dataset.mode;if((m==="evo"&&!s.evoPending)||(m==="relic"&&s.phase!=="regionClear")){panel.hidden=true;panel.style.display="";return}}const b=evoBlocked();if(b!==(panel.style.display==="none"))panel.style.display=b?"none":""}catch(e){}},120);
+
+ function heroCard(id,act){const h=typeof rosterHero==="function"?rosterHero(id):null;if(!h)return"";return '<button type="button" class="evoCard" data-'+act+'="'+id+'"><div class="heroArt evoArt" data-art="'+id+'"></div><b>'+L(h.name)+'</b><small>'+L(h.skill||"")+'</small></button>'}
  let shownEvo=null,shownRelic=null;
  function openEvo(){const s=game.s,cls=s.evoPending;if(!cls||shownEvo===cls+s.wave)return;shownEvo=cls+s.wave;if(typeof pause==="function"&&s.phase==="battle")pause();
   const opts=evolutionOptions(s,cls);panel.innerHTML='<div class="evoTitle">'+L("진화!")+'</div><div class="evoSub">'+L(hero(cls).name)+' Lv.3 · '+L("한 명을 골라 이번 원정 동안 진화")+'</div><div class="evoCards">'+opts.map(id=>heroCard(id,"evo")).join("")+'</div><button type="button" class="evoKeep" data-evo="">'+L("지금 영웅 유지")+'</button>';panel.hidden=false;panel.dataset.mode="evo";
@@ -3606,7 +3610,7 @@ body.ffCompact #battleScreen #spin[data-free]:not([data-free=""])::after{content
   if(res.shiny&&res.shiny.length){const reels=[...document.querySelectorAll("#reels .reel")];res.shiny.forEach(i=>{if(reels[i]){reels[i].classList.add("shiny");setTimeout(()=>reels[i].classList.remove("shiny"),1600)}});flash("jack",'<b>'+L("빛나는 룬!")+'</b><small>+2</small>');if(typeof tone==="function"){tone(1046,.1,"sine",.04);tone(1568,.14,"sine",.04,.08);tone(2093,.2,"sine",.03,.16)}}
   if(res.newAwaken&&res.newAwaken.length){flash("evo",'<b>'+L("각성!")+'</b><small>'+res.newAwaken.map(c=>typeof equippedHero==="function"?(typeof HERO_NAMES!=="undefined"&&HERO_NAMES[equippedHero(game.s,c).id])||equippedHero(game.s,c).name:c).join(" · ")+' · '+L("스킬")+' +12%</small>')}};
  const st=document.createElement("style");st.textContent=`
-.evoPanel{position:absolute;inset:0;z-index:14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;background:radial-gradient(70% 60% at 50% 45%,#16353acc,#05090cf2)}
+/* v0.15.9: the panel was clipped by the stage (title under the top bar, keep-button under the hero row) on phone-sized screens — found by playing. Now a full-screen layer. */.evoPanel{position:fixed;inset:0;z-index:230;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 12px;overflow:auto;background:radial-gradient(70% 60% at 50% 45%,#16353acc,#05090cf2)}
 .evoPanel[hidden]{display:none}
 .evoTitle{font:800 30px/1 Georgia,serif;letter-spacing:.08em;color:#e9dfc2;text-shadow:0 0 10px #a88a5266,0 2px 0 #000;animation:ffTick .5s ease-out}
 .evoSub{font-size:12px;color:#bcb9a6;text-align:center}
@@ -4690,6 +4694,8 @@ body.ffBand.ffDockTight #forgeReceipt .forgeGainRows,body.ffBand.ffDockTight #fo
 body:not(.ffBand).ffBattleOn #battleScreen .stage .cDock{top:auto!important;bottom:4px!important;opacity:.94}
 body.ffBand .ffWaveBanner{position:fixed!important;top:var(--ffBannerTop,var(--ffBandTop))!important;left:10px!important;right:10px!important;transform:none!important;padding:3px 10px!important;font-size:15px!important;text-align:center;z-index:20!important;pointer-events:none!important}
 body.ffBand .ffWaveBanner small{display:inline!important;margin-left:8px}
+/* v0.15.9 (found by playing): at wave start the banner stacked under a 2-line tip and covered the order chips. While the banner shows (about 1.5s) the tip, coach and summon summary step aside. The boss telegraph stays. */
+body.ffBand.ffBannerOut .ffHoldTip,body.ffBand.ffBannerOut #ffCoach,body.ffBand.ffBannerOut #battleScreen .cDock{visibility:hidden!important}
 
 body:not(.ffBand).ffBattleOn .ffWaveBanner{top:auto!important;bottom:6px!important;transform:translateX(-50%)!important;padding:3px 12px!important}`;(document.head||document.body).appendChild(st);
  setInterval(()=>{try{const d=document.querySelector("#battleScreen .stage .cDock");const cs=d&&getComputedStyle(d);const on=!!(d&&cs.display!=="none"&&+cs.opacity>0.05&&d.getClientRects().length&&[...d.children].some(ch=>ch.id!=="tutorialGuide"&&!ch.hidden&&ch.getClientRects().length&&ch.textContent.trim()));/* v0.14: the always-on guide text alone does not count */document.body.classList.toggle("ffDockOut",on);
@@ -4950,6 +4956,19 @@ body.ffFont12 .cDock .cell{white-space:nowrap;overflow:hidden;text-overflow:elli
    c.fillStyle="rgba(12,19,22,.9)";c.fillRect(bx,by,tw,22);c.strokeStyle="#7f7a6a";c.lineWidth=1;c.strokeRect(bx+.5,by+.5,tw-1,21);c.fillStyle=col;c.fillRect(bx,by,tw,2);c.fillStyle="#e9dfc2";c.textAlign="center";c.textBaseline="middle";c.fillText(nm,W/2,by+12);c.restore()}}}catch(e){}return r}}
  if(typeof spin==="function"){const prevSpin=spin;spin=function(g){const r=prevSpin.apply(this,arguments);try{if(r&&r.pair&&r.pair.dmg>0&&typeof game!=="undefined"&&g===game){const u=r.pair,delay=typeof speed!=="undefined"&&speed===2?600:1000;setTimeout(()=>{P={...u,t0:now()};try{if(window.FF_SFX&&window.FF_SFX.merge&&!red())window.FF_SFX.merge()}catch(e){}},delay)}}catch(e){}return r}}
 }catch(e){console.error("pair_fx",e)}})();
+
+</script><script>
+/* v0.15.9 — polish found by playing the game on a 390x844 phone screen (owner 12/24 "너가 스스로 플레이하고 점수를 높여").
+   1) Lobby: the hero art stopped half-way down and left a black gap above "원정 시작" on tall phones. It now fills the panel and fades into the floor. */
+(function(){try{
+ if(typeof document==="undefined")return;
+ const css=document.createElement("style");css.textContent=`
+body.ffSkin.cConceptLobby #homeScreen .cBackdrop{background-size:auto max(126vw,calc(100% - 46px - 150px))!important;background-position:50% 46px!important}
+body.ffSkin.cConceptLobby #homeScreen .cBackdrop::after{background:linear-gradient(180deg,#070d11d9 0,#070d1100 12%,#070d1100 66%,#070d11cc 80%,#070d11 90%)!important}
+/* 2) 360px-wide phones: the title and the first menu label wrapped onto two lines */
+@media(max-width:372px){body.ffCompact #homeScreen .lobbyHead .brand{font-size:20px!important;letter-spacing:.06em!important;white-space:nowrap!important}body.ffCompact #homeScreen .lobbyMenu .btn{white-space:nowrap!important;font-size:13px!important;letter-spacing:0!important}}`;
+ document.head.appendChild(css);
+}catch(e){console.error("polish",e)}})();
 
 </script><script>ffInitLanguage()</script><script>(function(){var d=document.documentElement,n=0,done=function(){d.classList.remove("ffBoot")},tick=function(){if(++n<4)requestAnimationFrame(tick);else setTimeout(done,60)};requestAnimationFrame(tick);setTimeout(done,3000)})()</script></body></html>
 
