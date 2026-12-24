@@ -2930,27 +2930,50 @@ function createForgeAudio(contextFactory=()=>new (window.AudioContext||window.we
  // v0.12.3 — orchestral-style voices (owner: "노래가 너무 8비트야"). Same score data; new instruments:
  // detuned string ensemble, horn lead with vibrato, harp plucks, cello bass, taiko/frame drums, shared reverb room.
  let verb=null,verbIn=null;
- function ensureVerb(){if(verb||!ctx)return;try{verb=ctx.createConvolver();const len=Math.floor(ctx.sampleRate*2.6),b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let k=0;k<len;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/len,2.6)}verb.buffer=b;verbIn=ctx.createGain();verbIn.gain.value=.6;verbIn.connect(verb);verb.connect(music)}catch(e){verb=null;verbIn=null}}
- const INST={strings:{types:["sawtooth","sawtooth","sawtooth"],det:[-9,0,8],cut:1300,att:.38,rel:.7,send:.55},horn:{types:["sawtooth","triangle"],det:[0,4],cut:1050,att:.07,rel:.3,send:.4,vib:5.2},harp:{types:["triangle","sine"],det:[0,1200],cut:3000,att:.004,rel:0,send:.65,pluck:true},cello:{types:["sawtooth","triangle"],det:[0,-1200],cut:480,att:.035,rel:.18,send:.22},choir:{types:["sine","triangle"],det:[-6,6],cut:1800,att:.6,rel:.9,send:.75,vib:4}};
- function voice(midi,start,dur,inst,level,bus){if(!midi||!ctx)return;const P=INST[inst];if(!P||voices+P.types.length>=90)return;ensureVerb();
-  const f=440*2**((midi-69)/12),g=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=P.cut;lp.Q.value=.6;
-  const end=start+dur+(P.pluck?dur*.6:P.rel);g.gain.setValueAtTime(.0001,start);
+ // v0.15.8 (owner 12/24 "퀄리티 더 높여봐"): darker, smoother hall — the tail is low-passed more as it decays and the two channels differ, so it reads as a room and not as hiss.
+ function ensureVerb(){if(verb||!ctx)return;try{verb=ctx.createConvolver();const sr=ctx.sampleRate,len=Math.floor(sr*3.1),b=ctx.createBuffer(2,len,sr);let seed=90217;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296*2-1};
+   for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0;const pre=Math.floor(sr*(.012+c*.005));for(let k=0;k<len;k++){const t=k/len,a=.55-.5*t;lp+=(rnd()-lp)*Math.max(.04,a);d[k]=k<pre?0:lp*Math.pow(1-t,3.1)*2.2}
+    for(const [ms,amp] of [[19,.5],[31,.36],[47,.28],[71,.2]]){const k=Math.floor(sr*(ms+c*4)/1000);if(k<len)d[k]+=amp*(c?-1:1)}}
+   verb.buffer=b;verbIn=ctx.createGain();verbIn.gain.value=.5;const tone=ctx.createBiquadFilter();tone.type="highpass";tone.frequency.value=180;verbIn.connect(tone);tone.connect(verb);verb.connect(music)}catch(e){verb=null;verbIn=null}}
+ const INST={strings:{types:["sawtooth","sawtooth","sawtooth"],det:[-11,0,9],cut:1250,att:.42,rel:.8,send:.6,sweep:1.5},horn:{types:["sawtooth","triangle"],det:[0,4],cut:980,att:.07,rel:.3,send:.45,vib:5.2,vibDelay:.14},violin:{types:["sawtooth","sawtooth","triangle"],det:[-7,6,0],cut:2100,att:.06,rel:.24,send:.5,vib:5.8,vibDelay:.1,sweep:1.25},harp:{types:["triangle","sine"],det:[0,1200],cut:3000,att:.004,rel:0,send:.65,pluck:true},bell:{types:["sine","sine","sine"],det:[0,1200,1902],cut:5200,att:.003,rel:0,send:.8,pluck:true},cello:{types:["sawtooth","triangle"],det:[0,-1200],cut:480,att:.035,rel:.18,send:.22},sub:{types:["sine"],det:[0],cut:260,att:.03,rel:.14,send:0},choir:{types:["sine","triangle","sine"],det:[-6,6,1200],cut:1700,att:.7,rel:1.1,send:.8,vib:4,vibDelay:.3}};
+ const HAS_PAN=typeof StereoPannerNode!=="undefined";
+ const hsh=(a,b)=>{let h=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return ((h^(h>>>16))>>>0)/4294967296};
+ const DMIN=[2,4,5,7,9,10,0];const third=root=>DMIN.includes((root+3)%12)?3:4; // diatonic third in D minor; outside notes (boss E-flat) take a major third
+ const below=m=>{for(let d=3;d<=4;d++)if(DMIN.includes((m-d+120)%12))return m-d;return m-3};
+ function voice(midi,start,dur,inst,level,bus,pan=0){if(!midi||!ctx)return;const P=INST[inst];if(!P||voices+P.types.length>=90)return;ensureVerb();
+  const f=440*2**((midi-69)/12),g=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type="lowpass";lp.Q.value=.7;
+  const end=start+dur+(P.pluck?dur*.6:P.rel);
+  if(P.sweep){lp.frequency.setValueAtTime(P.cut*.55,start);lp.frequency.linearRampToValueAtTime(P.cut*P.sweep,start+Math.min(dur*.7,1.4));lp.frequency.linearRampToValueAtTime(P.cut*.8,end)}else if(P.pluck){lp.frequency.setValueAtTime(P.cut,start);lp.frequency.exponentialRampToValueAtTime(Math.max(300,P.cut*.3),end)}else lp.frequency.value=P.cut;
+  g.gain.setValueAtTime(.0001,start);
   if(P.pluck){g.gain.linearRampToValueAtTime(level,start+P.att);g.gain.exponentialRampToValueAtTime(.0001,end)}
   else{g.gain.linearRampToValueAtTime(level,start+Math.min(P.att,dur*.6));g.gain.setValueAtTime(level*.85,start+dur);g.gain.exponentialRampToValueAtTime(.0001,end)}
-  let lfo=null,lg=null;if(P.vib){lfo=ctx.createOscillator();lg=ctx.createGain();lfo.frequency.value=P.vib;lg.gain.value=7;lfo.connect(lg);lfo.start(start);lfo.stop(end+.05)}
+  let lfo=null,lg=null;if(P.vib){lfo=ctx.createOscillator();lg=ctx.createGain();lfo.frequency.value=P.vib;lg.gain.setValueAtTime(0,start);lg.gain.linearRampToValueAtTime(7,start+(P.vibDelay||0)+.12);lfo.connect(lg);lfo.start(start);lfo.stop(end+.05)}
   const oscs=P.types.map((t,k)=>{const o=ctx.createOscillator();o.type=t;o.frequency.value=f;o.detune.value=P.det[k];if(lg)lg.connect(o.detune);o.connect(lp);o.start(start);o.stop(end+.05);return o});
-  lp.connect(g);g.connect(bus);let sg=null;if(verbIn&&P.send){sg=ctx.createGain();sg.gain.value=P.send;g.connect(sg);sg.connect(verbIn)}
-  voices+=oscs.length;scheduled++;oscs[oscs.length-1].onended=()=>{voices=Math.max(0,voices-oscs.length);oscs.forEach(o=>o.disconnect());lp.disconnect();g.disconnect();sg&&sg.disconnect();lfo&&lfo.disconnect();lg&&lg.disconnect()}}
+  let out=g,pn=null;lp.connect(g);if(HAS_PAN&&pan){try{pn=ctx.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,pan));g.connect(pn);out=pn}catch(e){pn=null;out=g}}out.connect(bus);let sg=null;if(verbIn&&P.send){sg=ctx.createGain();sg.gain.value=P.send;out.connect(sg);sg.connect(verbIn)}
+  voices+=oscs.length;scheduled++;oscs[oscs.length-1].onended=()=>{voices=Math.max(0,voices-oscs.length);oscs.forEach(o=>o.disconnect());lp.disconnect();g.disconnect();pn&&pn.disconnect();sg&&sg.disconnect();lfo&&lfo.disconnect();lg&&lg.disconnect()}}
+ function swell(at,dur,level,bus){if(!ctx||voices>=86||!noise)return;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=noise;src.loop=true;f.type="bandpass";f.Q.value=.5;f.frequency.setValueAtTime(900,at);f.frequency.exponentialRampToValueAtTime(5200,at+dur);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+dur*.92);g.gain.exponentialRampToValueAtTime(.0001,at+dur+.5);src.connect(f);f.connect(g);g.connect(bus);if(verbIn){g.connect(verbIn)}voices++;scheduled++;src.onended=()=>{voices=Math.max(0,voices-1);src.disconnect();f.disconnect();g.disconnect()};src.start(at);src.stop(at+dur+.55)}
  function drum(at,kind,level,bus){if(!ctx||voices>=88)return;ensureVerb();const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";
   if(kind==="taiko"){o.frequency.setValueAtTime(92,at);o.frequency.exponentialRampToValueAtTime(42,at+.32);g.gain.setValueAtTime(level,at);g.gain.exponentialRampToValueAtTime(.0001,at+.55);percussion(at,.22,190,level*.55,bus,"lowpass")}
   else{o.frequency.setValueAtTime(210,at);o.frequency.exponentialRampToValueAtTime(130,at+.1);g.gain.setValueAtTime(level*.6,at);g.gain.exponentialRampToValueAtTime(.0001,at+.16);percussion(at,.12,900,level*.45,bus,"bandpass")}
   o.connect(g);g.connect(bus);if(verbIn){const sg=ctx.createGain();sg.gain.value=.3;g.connect(sg);sg.connect(verbIn)}voices++;scheduled++;o.onended=()=>{voices=Math.max(0,voices-1);o.disconnect();g.disconnect()};o.start(at);o.stop(at+.6)}
- function schedule(a,t,bus){let {root,melody,pos,beat,mode}=a,half=beat/2,ambient=mode==="ambient",siege=mode==="siege";
-  if(pos===0){for(const n of [root,root+7,root+12])voice(n+12,t,beat*3.9,ambient?"choir":"strings",ambient?.034:.03,bus);voice(root-12,t,beat*3.6,"strings",ambient?.03:.028,bus)}
-  if(!ambient&&[0,2,4,6].includes(pos))voice(root-12+(pos===6?7:0),t,half*.9,"cello",siege?.075:.06,bus);
-  if(!ambient){if(pos===0||pos===4||(siege&&(pos===3||pos===7)))drum(t,"taiko",siege?.22:.17,bus);if(pos===2||pos===6)drum(t,"frame",siege?.14:.1,bus)}
-  if(melody){if(ambient)voice(melody,t,beat*1.1,"harp",.07,bus);else{voice(melody,t,half*.95,"horn",.05,bus);if(pos%2===0)voice(melody+12,t,half*.7,"harp",.022,bus)}}
-  if(ambient&&pos%2===0)voice(root+24+[0,7,12,7][pos/2],t,half*1.3,"harp",.03,bus);
+ // v0.15.8 arrangement: full triads (was bare fifths), stereo sections, a second pass with violins + a harmony line, harp ostinato,
+ // sub bass, small timing/velocity variation, and a timpani roll + swell into each repeat. Same score data and step clock.
+ function schedule(a,t,bus){let {root,melody,pos,bar,beat,mode}=a,half=beat/2,ambient=mode==="ambient",siege=mode==="siege",fan=mode==="fanfare";
+  const tr=FF_SCORE[scene]||{},L=(tr.roots||[0]).length,cyc=Math.floor(bar/L),last=bar%L===L-1,full=(cyc>0||fan||!!tr.once)&&!(typeof window!=="undefined"&&window.FF_LOWFX),alt=cyc%2===1,th=third(root);
+  const hv=k=>.88+.24*hsh(bar*8+pos+1,k),tt=k=>t+(hsh(bar*8+pos+7,k)-.5)*.012;
+  if(pos===0){const pad=ambient?"choir":"strings",lv=ambient?.03:.026;
+   voice(root+12,t,beat*3.9,pad,lv,bus,-.35);voice(root+12+th,t,beat*3.9,pad,lv*.8,bus,.1);voice(root+19,t,beat*3.9,pad,lv*.9,bus,.4);if(full)voice(root+24,t,beat*3.9,pad,lv*.6,bus,-.1);
+   voice(root-12,t,beat*3.6,"strings",ambient?.028:.026,bus,0);if(!ambient)voice(root-24,t,beat*3.4,"sub",.05,bus,0)}
+  if(!ambient&&[0,2,4,6].includes(pos)){voice(root-12+(pos===6?7:0),tt(1),half*.9,"cello",(siege?.075:.06)*hv(1),bus,.15);if(pos===0||pos===4)voice(root-24,t,half*.8,"sub",siege?.06:.045,bus,0)}
+  if(!ambient){if(pos===0||pos===4||(siege&&(pos===3||pos===7)))drum(t,"taiko",(siege?.22:.17)*hv(2),bus);if(pos===2||pos===6)drum(tt(3),"frame",(siege?.14:.1)*hv(3),bus);
+   if(full&&!fan&&pos%2===1)drum(tt(4),"frame",.035*hv(4),bus);
+   if(last&&!tr.once&&pos>=4){for(let k=0;k<2;k++)drum(t+k*half/2,"taiko",(.05+.035*(pos-4)+.015*k),bus);if(pos===4)swell(t,half*4,siege?.05:.035,bus)}}
+  if(!ambient&&!fan&&full){const arp=[root+12,root+12+th,root+19,root+24,root+19,root+12+th,root+19,root+24][pos];voice(arp+(siege?0:12),tt(5),half*.8,"harp",.016*hv(5),bus,pos%2?.5:-.5)}
+  if(melody){if(ambient){voice(melody,tt(6),beat*1.1,"harp",.065*hv(6),bus,-.2);if(full)voice(melody+12,t+.01,beat*1.4,"bell",.018,bus,.3)}
+   else{const lead=alt&&!siege?"violin":"horn";voice(melody+(lead==="violin"?12:0),tt(6),half*.95,lead,(lead==="violin"?.034:.05)*hv(6),bus,-.15);
+    if(pos%2===0)voice(melody+12,t,half*.7,"harp",.02,bus,.35);if(full&&(alt||fan))voice(below(melody),tt(7),half*.9,siege?"horn":"strings",.022,bus,.3)}}
+  if(ambient&&pos%2===0)voice(root+24+[0,th,7,12][pos/2],tt(8),half*1.3,"harp",.028*hv(8),bus,pos%4?.45:-.45);
+  if(ambient&&full&&pos===4&&bar%2===1)voice(root+7,t,beat*2.2,"strings",.016,bus,.2);
  }
  function resetTrack(name){if(trackBus){let old=trackBus;ramp(old.gain,0,.10);setTimeout(()=>{try{old.disconnect()}catch(e){}},550)}scene=name;step=0;stopped=false;trackBus=ctx.createGain();trackBus.gain.value=0;trackBus.connect(music);ramp(trackBus.gain,1,.07);next=ctx.currentTime+.055}
  function setScene(name){if(!FF_SCORE[name]||!ctx||scene===name)return;resetTrack(name)}
