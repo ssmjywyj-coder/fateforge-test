@@ -4921,6 +4921,21 @@ body.ffFont12 .cDock .cell{white-space:nowrap;overflow:hidden;text-overflow:elli
  if(typeof spin==="function"){const prevSpin=spin;spin=function(g){const r=prevSpin.apply(this,arguments);try{if(r&&r.pair&&r.pair.dmg>0&&typeof game!=="undefined"&&g===game){const u=r.pair,delay=typeof speed!=="undefined"&&speed===2?600:1000;setTimeout(()=>{P={...u,t0:now()};try{if(window.FF_SFX&&window.FF_SFX.merge&&!red())window.FF_SFX.merge()}catch(e){}},delay)}}catch(e){}return r}}
 }catch(e){console.error("pair_fx",e)}})();
 
+</script><script>
+/* v0.15.6 — background music removed (owner 12/24 08:56 "비지엠 없애"). Sound effects stay.
+   Music volume is forced to 0 and the music slider / preview button are hidden. The composer code stays in game_audio.js
+   so it can come back by deleting this file from the build. Tests that exercise the music engine set window.FF_BGM_TEST. */
+(function(){try{
+ if(typeof document==="undefined"||window.FF_BGM_TEST)return;
+ window.FF_NO_BGM=true;
+ const css=document.createElement("style");css.textContent='#audioPanel label.audioRange:has(#audioMusic),#audioPreview,#audioPreviewTrack{display:none!important}';document.head.appendChild(css);
+ const mute=()=>{try{if(typeof audioSettings!=="undefined"&&audioSettings.music!==0)audioSettings.music=0}catch(e){}};
+ mute();
+ if(typeof audioApply==="function"){const prev=audioApply;audioApply=function(){mute();return prev.apply(this,arguments)}}
+ try{const m=document.getElementById("audioMusic");if(m){m.value=0;m.disabled=true}}catch(e){}
+ try{audioApply()}catch(e){}
+}catch(e){console.error("no_bgm",e)}})();
+
 </script><script>ffInitLanguage()</script><script>(function(){var d=document.documentElement,n=0,done=function(){d.classList.remove("ffBoot")},tick=function(){if(++n<4)requestAnimationFrame(tick);else setTimeout(done,60)};requestAnimationFrame(tick);setTimeout(done,3000)})()</script></body></html>
 
 
