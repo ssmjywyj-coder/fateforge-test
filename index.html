@@ -2978,7 +2978,8 @@ function createForgeAudio(contextFactory=()=>new (window.AudioContext||window.we
  function accent(kind){if(!ctx||!unlocked||hidden||ctx.state!=="running"||settings.music===0||ctx.currentTime-lastAccent<.3)return;lastAccent=ctx.currentTime;let ns=kind==="triple"?[62,65,69,74,77]:kind==="interrupt"?[62,69,74]:kind==="synergy"?[65,69,74]:kind==="victory"?[62,65,69,74,81]:[62,69];ns.forEach((n,i)=>note(n,ctx.currentTime+i*.075,.24,"triangle",.057,music,.012));note(38,ctx.currentTime,.3,"sine",.07,music,.009)}
  function visibility(off){hidden=off;if(!ctx)return;if(off){if(trackBus){try{trackBus.disconnect()}catch(e){}trackBus=null}scene=null;ctx.suspend()?.catch(()=>{})}else if(unlocked){ctx.resume()?.catch(()=>{})}}
  function rms(){if(!meter)return 0;let a=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(a);return Math.sqrt(a.reduce((sum,v)=>sum+v*v,0)/a.length)}
- return {unlock,pump,apply,fxTone,effect,forgeCue,heroSkill,accent,visibility,rms,state:()=>({scene,step,stopped,unlocked,voices,scheduled,settings:{...settings},contextState:ctx?.state})};
+ /* v0.15.7: true only when the browser really let the audio start (owner 12/24: "비지엠이 안 들린다") */function running(){return !!ctx&&ctx.state==="running"}
+ return {running,unlock,pump,apply,fxTone,effect,forgeCue,heroSkill,accent,visibility,rms,state:()=>({scene,step,stopped,unlocked,voices,scheduled,settings:{...settings},contextState:ctx?.state})};
 }
 if(typeof module!=="undefined")module.exports={FF_SCORE,ffAudioScene,ffAudioSettings,ffScoreStep,createForgeAudio};
 
@@ -2994,6 +2995,7 @@ const FF_AUDIO_LABELS={
 function ffAudioText(i){return (FF_AUDIO_LABELS[ffLanguage]||FF_AUDIO_LABELS.ko)[i]}
 const AUDIO_PREF_KEY="fateforge.audio.v1";
 let audioSettings=(()=>{try{const p=localStorage.getItem(AUDIO_PREF_KEY);if(p)return ffAudioSettings(JSON.parse(p))}catch(e){}return ffAudioSettings({music:.55,effects:sound?.8:0})})();
+/* v0.15.7: v0.15.6 (live for a few minutes on 12/24) forced music to 0 and could save it. Restore the default once. */try{if(!localStorage.getItem("fateforge.audio.bgmfix157")){localStorage.setItem("fateforge.audio.bgmfix157","1");if(audioSettings.music===0){audioSettings=ffAudioSettings({music:.55,effects:audioSettings.effects});localStorage.setItem(AUDIO_PREF_KEY,JSON.stringify(audioSettings))}}}catch(e){}
 let audioDialogOwner=null,audioWasBattle=false,audioPreviewScene=null;
 function audioSave(){try{localStorage.setItem(AUDIO_PREF_KEY,JSON.stringify(audioSettings))}catch(e){}}
 function audioScope(){let w=waveInfo(game.s.wave,game.s.mode,game.s.routeVersion);return ffAudioScene(screen,game.s.phase,w?.type,game.s.wave)}
@@ -3005,8 +3007,13 @@ $("audioClose").onclick=()=>$("audioPanel").close();
 $("audioPanel").addEventListener("close",()=>{audioPreviewScene=null;if(audioWasBattle&&audioDialogOwner===game&&screen==="battle"&&game.s.phase==="battle")resume();audioWasBattle=false;audioDialogOwner=null;audioApply();audioSave();save()});
 for(const [id,key] of [["audioMusic","music"],["audioEffects","effects"]])$(id).addEventListener("input",e=>{audioSettings[key]=Number(e.target.value)/100;audioApply();audioUpdate();audioSave();if(key==="effects")FF_AUDIO.effect("metal")});
 $("audioPreview").onclick=()=>{let scenes=["lobby","battle","boss","battleDeep","camp","victory","defeat"],i=scenes.indexOf(audioPreviewScene||audioScope());audioPreviewScene=scenes[(i+1)%scenes.length];FF_AUDIO.pump(audioPreviewScene,false);$("audioPreviewTrack").textContent=audioPreviewScene.toUpperCase()};
-function audioUnlockOnce(){FF_AUDIO.unlock();audioApply();if(FF_AUDIO.state().unlocked){document.removeEventListener("pointerdown",audioUnlockOnce,true);document.removeEventListener("keydown",audioUnlockOnce,true)}}
-document.addEventListener("pointerdown",audioUnlockOnce,true);document.addEventListener("keydown",audioUnlockOnce,true);
+/* v0.15.7: phones (iOS Safari, in-app browsers) only start audio from a finished tap (touchend/click), and "pointerdown" alone often does not count.
+   The old code stopped listening after the first pointerdown even when the browser had refused, so the music never started. Now every tap, click and key
+   retries until the audio context is really running; the listeners stay, because the OS can suspend audio again later (call, lock screen, tab switch). */
+const AUDIO_UNLOCK_EVENTS=["pointerdown","pointerup","touchend","click","keydown"];
+function audioUnlockOnce(){if(FF_AUDIO.running&&FF_AUDIO.running())return;FF_AUDIO.unlock();audioApply()}
+for(const ev of AUDIO_UNLOCK_EVENTS)document.addEventListener(ev,audioUnlockOnce,{capture:true,passive:true});
+window.addEventListener("pageshow",()=>{try{if(!document.hidden)FF_AUDIO.visibility(false)}catch(e){}});
 document.addEventListener("visibilitychange",()=>FF_AUDIO.visibility(document.hidden));
 document.addEventListener("change",e=>{if(e.target.matches("[data-ff-language]"))queueMicrotask(audioUpdate)});
 const ffAudioTimer=setInterval(()=>{FF_AUDIO.pump(audioPreviewScene||audioScope(),screen==="battle"&&paused&&!audioPreviewScene)},85);
@@ -4920,21 +4927,6 @@ body.ffFont12 .cDock .cell{white-space:nowrap;overflow:hidden;text-overflow:elli
    c.fillStyle="rgba(12,19,22,.9)";c.fillRect(bx,by,tw,22);c.strokeStyle="#7f7a6a";c.lineWidth=1;c.strokeRect(bx+.5,by+.5,tw-1,21);c.fillStyle=col;c.fillRect(bx,by,tw,2);c.fillStyle="#e9dfc2";c.textAlign="center";c.textBaseline="middle";c.fillText(nm,W/2,by+12);c.restore()}}}catch(e){}return r}}
  if(typeof spin==="function"){const prevSpin=spin;spin=function(g){const r=prevSpin.apply(this,arguments);try{if(r&&r.pair&&r.pair.dmg>0&&typeof game!=="undefined"&&g===game){const u=r.pair,delay=typeof speed!=="undefined"&&speed===2?600:1000;setTimeout(()=>{P={...u,t0:now()};try{if(window.FF_SFX&&window.FF_SFX.merge&&!red())window.FF_SFX.merge()}catch(e){}},delay)}}catch(e){}return r}}
 }catch(e){console.error("pair_fx",e)}})();
-
-</script><script>
-/* v0.15.6 — background music removed (owner 12/24 08:56 "비지엠 없애"). Sound effects stay.
-   Music volume is forced to 0 and the music slider / preview button are hidden. The composer code stays in game_audio.js
-   so it can come back by deleting this file from the build. Tests that exercise the music engine set window.FF_BGM_TEST. */
-(function(){try{
- if(typeof document==="undefined"||window.FF_BGM_TEST)return;
- window.FF_NO_BGM=true;
- const css=document.createElement("style");css.textContent='#audioPanel label.audioRange:has(#audioMusic),#audioPreview,#audioPreviewTrack{display:none!important}';document.head.appendChild(css);
- const mute=()=>{try{if(typeof audioSettings!=="undefined"&&audioSettings.music!==0)audioSettings.music=0}catch(e){}};
- mute();
- if(typeof audioApply==="function"){const prev=audioApply;audioApply=function(){mute();return prev.apply(this,arguments)}}
- try{const m=document.getElementById("audioMusic");if(m){m.value=0;m.disabled=true}}catch(e){}
- try{audioApply()}catch(e){}
-}catch(e){console.error("no_bgm",e)}})();
 
 </script><script>ffInitLanguage()</script><script>(function(){var d=document.documentElement,n=0,done=function(){d.classList.remove("ffBoot")},tick=function(){if(++n<4)requestAnimationFrame(tick);else setTimeout(done,60)};requestAnimationFrame(tick);setTimeout(done,3000)})()</script></body></html>
 
