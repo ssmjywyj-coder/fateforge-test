@@ -4527,6 +4527,11 @@ body.ffMerging .evoPanel,body.ffMerging #ffCoach,body.ffMerging .ffPointRing,bod
 body.ffBand #ffCoach{position:fixed!important;left:10px!important;right:10px!important;transform:none!important;width:auto!important;max-width:none!important;top:var(--ffBandTop)!important;margin:0!important;z-index:30!important}
 body.ffBand .ffBossBar{position:fixed!important;left:10px!important;right:10px!important;top:var(--ffBossTop)!important;border:0!important;border-image:none!important;padding:2px 8px 3px!important;background:rgba(11,19,23,.92)!important;box-shadow:inset 0 0 0 1px #3b3731!important;z-index:29!important}
 body.ffBand .ffBossBar .row{font-size:11.5px!important;line-height:1.2}
+/* boss warning band + boss HP together: the HP shrinks to a thin bar on top and the warning sits right under it */
+body.ffBand.ffTeleOn .ffBossBar{top:var(--ffBandTop)!important;padding:2px 6px!important}body.ffBand.ffTeleOn .ffBossBar .row{display:none!important}body.ffBand.ffTeleOn .ffBossBar .bar{margin-top:0!important}
+body.ffBand.ffTeleOn .ffTele{margin-top:12px!important;padding-top:2px!important;padding-bottom:2px!important}
+body.ffBand.ffBossTight #ffCoach{visibility:hidden!important}
+body.ffBand.ffBossTight #battleScreen .cDock{visibility:hidden!important}
 body.ffBand .ffBossBar .bar{height:6px!important;margin-top:2px!important}
 body.ffBand .ffBossIntro{top:30%!important;padding:2px 18px!important}
 body.ffBand .ffBossIntro .n{font-size:18px!important}
@@ -4541,7 +4546,10 @@ body:not(.ffBand).ffBattleOn #ffCoach{top:auto!important;bottom:6px!important}
   if(bottom-top<30){document.body.classList.remove("ffBand");return}
   const co=document.getElementById("ffCoach"),coachOn=co&&!co.hidden&&co.getClientRects().length>0&&getComputedStyle(co).display!=="none"&&getComputedStyle(co).visibility!=="hidden";
   const coachH=coachOn?Math.min(co.offsetHeight||28,34):0;
-  const room=bottom-top;let bossTop=top+(coachOn?coachH+4:0);if(bossTop+26>bottom)bossTop=Math.max(top,bottom-26);
+  const room=bottom-top;let bossTop=top+(coachOn?coachH+4:0);
+  /* v0.15.10 (found by playing a boss wave on 390x844): with the bond row there is no room for coach + boss bar, and the bar was drawn on top of the coach text. When both cannot fit, the boss bar wins and the coach steps aside. */
+  {const bb=document.querySelector(".ffBossBar"),bossOn=!!bb&&!bb.hidden&&bb.getClientRects().length>0,present=!!co&&!co.hidden&&co.getClientRects().length>0&&getComputedStyle(co).display!=="none",cH=present?Math.min(co.offsetHeight||28,34):0,tight=bossOn&&present&&top+cH+4+26>bottom;document.body.classList.toggle("ffBossTight",!!tight);if(document.body.classList.contains("ffBossTight"))bossTop=top}
+  if(bossTop+26>bottom)bossTop=Math.max(top,bottom-26);
   document.documentElement.style.setProperty("--ffBandTop",top+"px");document.documentElement.style.setProperty("--ffBossTop",bossTop+"px");
   document.body.classList.toggle("ffBand",room>=30)}
  setInterval(place,150);if(typeof addEventListener==="function")addEventListener("resize",place);
@@ -4968,6 +4976,9 @@ body.ffSkin.cConceptLobby #homeScreen .cBackdrop::after{background:linear-gradie
 /* 2) 360px-wide phones: the title and the first menu label wrapped onto two lines */
 @media(max-width:372px){body.ffCompact #homeScreen .lobbyHead .brand{font-size:20px!important;letter-spacing:.06em!important;white-space:nowrap!important}body.ffCompact #homeScreen .lobbyMenu .btn{white-space:nowrap!important;font-size:13px!important;letter-spacing:0!important}}`;
  document.head.appendChild(css);
+ /* 3) v0.15.10 shop: where no store is connected (web test build) the product cards are hidden, but their section titles stayed and looked like an empty, broken shop. Titles with nothing under them are hidden too. */
+ const tidyShop=()=>{try{for(const h of document.querySelectorAll("h3.shopSection")){let n=h.nextElementSibling;const mid=[];while(n&&!n.classList.contains("shopGrid")&&n.tagName!=="H3"&&n.tagName!=="SECTION"&&n.tagName!=="BUTTON"){mid.push(n);n=n.nextElementSibling}if(!n||!n.classList.contains("shopGrid"))continue;const cards=[...n.querySelectorAll(".shopCard")],empty=cards.length>0&&cards.every(c=>c.hidden||getComputedStyle(c).display==="none");for(const e of [h,n,...mid]){if(empty){if(!e.dataset.ffEmpty){e.dataset.ffEmpty="1";e.style.display="none"}}else if(e.dataset.ffEmpty){delete e.dataset.ffEmpty;e.style.display=""}}}}catch(e){}};
+ setInterval(tidyShop,250);window.ffTidyShop=tidyShop;
 }catch(e){console.error("polish",e)}})();
 
 </script><script>ffInitLanguage()</script><script>(function(){var d=document.documentElement,n=0,done=function(){d.classList.remove("ffBoot")},tick=function(){if(++n<4)requestAnimationFrame(tick);else setTimeout(done,60)};requestAnimationFrame(tick);setTimeout(done,3000)})()</script></body></html>
