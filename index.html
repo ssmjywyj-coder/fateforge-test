@@ -4985,6 +4985,17 @@ html[lang="ja"] .ffFateBtns button{font-size:12px!important;letter-spacing:0!imp
  /* 3) v0.15.10 shop: where no store is connected (web test build) the product cards are hidden, but their section titles stayed and looked like an empty, broken shop. Titles with nothing under them are hidden too. */
  const tidyShop=()=>{try{for(const h of document.querySelectorAll("h3.shopSection")){let n=h.nextElementSibling;const mid=[];while(n&&!n.classList.contains("shopGrid")&&n.tagName!=="H3"&&n.tagName!=="SECTION"&&n.tagName!=="BUTTON"){mid.push(n);n=n.nextElementSibling}if(!n||!n.classList.contains("shopGrid"))continue;const cards=[...n.querySelectorAll(".shopCard")],empty=cards.length>0&&cards.every(c=>c.hidden||getComputedStyle(c).display==="none");for(const e of [h,n,...mid]){if(empty){if(!e.dataset.ffEmpty){e.dataset.ffEmpty="1";e.style.display="none"}}else if(e.dataset.ffEmpty){delete e.dataset.ffEmpty;e.style.display=""}}}}catch(e){}};
  setInterval(tidyShop,250);window.ffTidyShop=tidyShop;
+ /* 5) v0.15.12 (owner 12/25 10:49 "너가 먼저 다 하고"): decisions I made so the owner does not have to.
+    a) Screen titles that were English in every language (HERO PROFILE, EXPEDITION REWARDS, REGION CODEX, RUNE SKILL) follow the game language; English stays English.
+    b) Release builds only: the hero-collection switch read like a debug tool ("수집 시험 켜기 · 시험 모드 · 실결제 없음"). Same switch, plain wording. Behaviour is unchanged. */
+ const lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko";
+ const HEAD={"HERO PROFILE":{ko:"영웅 프로필",ja:"英雄プロフィール","zh-Hans":"英雄档案"},"EXPEDITION REWARDS":{ko:"원정 보상",ja:"遠征報酬","zh-Hans":"远征奖励"},"REGION CODEX":{ko:"지역 도감",ja:"地域図鑑","zh-Hans":"区域图鉴"},"RUNE SKILL":{ko:"룬 스킬",ja:"ルーンスキル","zh-Hans":"符文技能"}};
+ const COL={ko:{on:"수집 모드 켜기",off:"수집 모드 끄기",note:"재료로 영웅을 훈련하고 강화해요"},en:{on:"Turn collection on",off:"Turn collection off",note:"Train and upgrade heroes with materials"},ja:{on:"収集モードをオン",off:"収集モードをオフ",note:"素材で英雄を訓練・強化"},"zh-Hans":{on:"开启收集模式",off:"关闭收集模式",note:"用材料训练并强化英雄"}};
+ let heads=null;
+ const tidyText=()=>{try{const L=lang();if(!heads){heads=[];for(const e of document.querySelectorAll("strong,small")){const k=e.textContent.trim();if(HEAD[k]&&e.children.length===0)heads.push([e,k])}}
+   for(const [e,k] of heads){const w=(HEAD[k][L])||k;if(e.textContent!==w)e.textContent=w}
+   if(typeof FF_RELEASE!=="undefined"&&FF_RELEASE){const tg=document.getElementById("collectionToggle"),C=COL[L]||COL.ko;if(tg&&typeof game!=="undefined"){const w=game.s.meta.collection.enabled?C.off:C.on;if(tg.textContent!==w)tg.textContent=w;const sm=tg.closest(".collectionHead")&&tg.closest(".collectionHead").querySelector("small");if(sm&&sm.textContent!==C.note)sm.textContent=C.note}}}catch(e){}};
+ setInterval(tidyText,300);window.ffTidyText=tidyText;
 }catch(e){console.error("polish",e)}})();
 
 </script><script>ffInitLanguage()</script><script>(function(){var d=document.documentElement,n=0,done=function(){d.classList.remove("ffBoot")},tick=function(){if(++n<4)requestAnimationFrame(tick);else setTimeout(done,60)};requestAnimationFrame(tick);setTimeout(done,3000)})()</script></body></html>
