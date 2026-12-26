@@ -741,7 +741,7 @@ function dailyOmen(key){let h=Math.imul((Number(key)|0)^0x1b873593,3432918353)>>
    Odds are always shown before the strike, with expected vs real totals after it. "Reset" goes back to the last safe point (0/3/6), not to zero.
    The roll uses its own saved seed: reloading the page cannot change a result, and run seeds are untouched. */
 const FORGE_MAX=10,FORGE_SAFE=[0,3,6],FORGE_STOCK=12,FORGE_STEP=.015;
-const FORGE_ODDS=[[15,75,10,0],[12,68,20,0],[10,60,30,0],[8,52,35,5],[7,45,38,10],[6,40,40,14],[5,36,44,15],[5,30,45,20],[4,26,46,24],[0,25,50,25]];
+const FORGE_ODDS=[[12,78,10,0],[10,66,24,0],[8,56,36,0],[6,48,41,5],[5,42,43,10],[4,36,46,14],[4,31,50,15],[3,26,51,20],[2,22,51,25],[0,20,55,25]];
 function cleanForge(f){const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(Number(v)||0))),lv={};for(const h of HEROES)lv[h.id]=n(f&&f.lv&&f.lv[h.id],FORGE_MAX);const a4=(a,m)=>[0,1,2,3].map(i=>Math.max(0,Math.min(m,Number(Array.isArray(a)?a[i]:0)||0)));return{lv,hits:n(f&&f.hits,FORGE_STOCK),seed:n(f&&f.seed,4294967295),real:a4(f&&f.real,1e6).map(Math.floor),exp:a4(f&&f.exp,1e6),coal:n(f&&f.coal,FORGE_AID_STOCK),tongs:n(f&&f.tongs,FORGE_AID_STOCK),gauge:n(f&&f.gauge,FORGE_GAUGE),perk:Object.fromEntries(HEROES.map(h=>[h.id,[0,1,2].map(i=>n(f&&f.perk&&f.perk[h.id]&&f.perk[h.id][i],2))]))}}
 /* v0.19.1 smith's helpers (owner 12/26 00:48 "확률높이는 아이템"): coal turns half of the misses into successes, tongs turn a reset into a miss.
    Earned by playing only. Never sell them, or anything that converts into them: a paid odds item is a paid random item by law. */const FORGE_AID_STOCK=9;
@@ -757,7 +757,7 @@ function forgeOdds(lv,aid){const o=FORGE_ODDS[lv]?FORGE_ODDS[lv].slice():null;if
 function forgeAidEarn(s){const f=s.meta.forge,w=Math.max(0,s.score-(s.startScore||0)),c=Math.min(Math.min(2,Math.floor(w/12)),FORGE_AID_STOCK-f.coal),t=Math.min(w>=18?1:0,FORGE_AID_STOCK-f.tongs);f.coal+=c;f.tongs+=t;return c||t?{coal:c,tongs:t}:null}
 function forgeSafe(lv){return FORGE_SAFE.filter(x=>x<=lv).pop()}
 function forgeLevel(s,cls){if(s.daily||s.challengeMode)return 0;/* daily and challenge runs stay equal for everyone */return (s.meta&&s.meta.forge&&s.meta.forge.lv[cls])||0}
-function forgeEarn(s){const f=s.meta.forge||(s.meta.forge=cleanForge(null)),got=Math.min(4,1+Math.floor(Math.max(0,s.score-(s.startScore||0))/6)),add=Math.min(got,FORGE_STOCK-f.hits);f.hits+=add;return add}
+function forgeEarn(s){const f=s.meta.forge||(s.meta.forge=cleanForge(null)),w=Math.max(0,s.score-(s.startScore||0)),got=w>=18?5:w>=6?4:1+Math.floor(w/2)/* v0.20.1 owner 12/26: 4-5 strikes a run; early quits earn less so quitting on purpose never pays */,add=Math.min(got,FORGE_STOCK-f.hits);f.hits+=add;return add}
 function forgeStrike(g,cls,aid){const s=g.s,f=s.meta.forge||(s.meta.forge=cleanForge(null));if(!HEROES.some(h=>h.id===cls)||f.hits<1||f.lv[cls]>=FORGE_MAX||!["win","lose"].includes(s.phase)&&!collectionEditable(s))return null;
  const from=f.lv[cls],sure=f.gauge>=FORGE_GAUGE,use={sure,coal:!!(!sure&&aid&&aid.coal&&f.coal>0&&FORGE_ODDS[from][2]>1),tongs:!!(!sure&&aid&&aid.tongs&&f.tongs>0&&FORGE_ODDS[from][3]>0)},o=forgeOdds(from,use);if(!f.seed)f.seed=((s.seed|0)^0x5bd1e995)>>>0||1;f.seed=(Math.imul(f.seed,1664525)+1013904223)>>>0||1;let x=f.seed;x=Math.imul(x^(x>>>15),2246822519)>>>0;x=Math.imul(x^(x>>>13),3266489917)>>>0;const r=((x^(x>>>16))>>>0)/4294967296*100;
  const k=r<o[0]?0:r<o[0]+o[1]?1:r<o[0]+o[1]+o[2]?2:3,to=k===0?Math.min(FORGE_MAX,from+2):k===1?from+1:k===3?forgeSafe(from):from;f.hits--;if(use.coal)f.coal--;if(use.tongs)f.tongs--;f.gauge=sure?0:Math.min(FORGE_GAUGE,f.gauge+(k===2?1:k===3?2:0));f.lv[cls]=to;f.real[k]++;o.forEach((v,i)=>{f.exp[i]=Math.round((f.exp[i]+v/100)*100)/100});return{cls,kind:["great","good","miss","crack"][k],from,to,used:use,odds:o.slice()}}
@@ -5281,7 +5281,7 @@ body.ffNov1 .ffHoldOdds,body.ffNov1 #battleScreen #tacticalGuide{visibility:hidd
    contact is asked. The text carries only the answers plus build, language, run number and wave. */
 (function(){try{
  if(typeof document==="undefined"||!window.FF_FEEDBACK)return;
- const lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko",VER="0.20.0";
+ const lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko",VER="0.20.1";
  const T={ko:{open:"의견 남기기 · 10초",title:"어땠어요?",q:["한 판 더 하고 싶어요?","헷갈린 것이 있었어요? (여러 개 가능)","제일 재밌던 순간은요?"],
    a:[["네","잘 모르겠어요","아니요"],["뭘 눌러야 할지","슬롯 고정","조합·명령","카드 고르기","글자가 많음","없었어요"],["필살기","영웅 진화","보스전","적이 몰려올 때","길·카드 고르기","없었어요"]],
    send:"보내기",copy:"복사하기",done:"복사했어요. 카톡에 붙여 넣어 주세요",manual:"아래 글을 길게 눌러 복사해 주세요",close:"닫기",need:"세 가지를 모두 골라 주세요",note:"이름이나 연락처는 묻지 않아요",head:"FATE FORGE 테스트 의견",wave:"웨이브",run:"번째 판"},
