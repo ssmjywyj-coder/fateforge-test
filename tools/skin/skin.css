@@ -1,7 +1,8 @@
 /* 맨 앞 층이라 바탕의 !important 보다 먼저예요 */
 @layer seaSkin{
 #adReserve,#campShop,.passReward.premium,#passPremium,.passHint,.shopSeason p.shopValue,.shopSeason>:not(button),#demoReward,.fhDrum:has([data-fh-preview]),[data-shop-item]{display:none!important}
-body.ffCompact #homeScreen :is(#expedition,.nav,.lobbyMenu .btn,.lobbyHead .cCur,.lobbyHead .lobbyCurrency),body.ffCompact #battleScreen .forge .actions :is(.cForm,#spin,#odBtn,#fight){clip-path:none!important}
+body.ffCompact #homeScreen :is(#expedition,.nav,.lobbyMenu .btn,.lobbyHead .cCur,.lobbyHead .lobbyCurrency),body.ffCompact #battleScreen .forge .actions :is(#spin,#odBtn,#fight){clip-path:none!important}
+body.ffCompact #battleScreen .forge .actions .cForm{clip-path:inset(1px round 18px)!important;outline:0!important}
 .strikeCover{background:#04161c!important}
 .passReward{grid-column:1/-1!important}
 }

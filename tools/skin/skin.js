@@ -1,3 +1,5 @@
+// 늦게 부르는 그림을 처음에 모두 받아 둬요 (도중에 인터넷이 끊겨도 그림이 빠지지 않게)
+window.seaKeep=[];addEventListener('load',()=>{for(const f of ['regalia','controls','plate','badges','stones','specials','marks','emblems','smith','smith-wide','anvil','arena','gear','stone-reference','forge-mobile-reference','forge-pc-reference','hall-mobile','hall-reference','crest-en','crest-ja','crest-zh-Hans']){const i=new Image();i.src=f+'.webp';seaKeep.push(i)}const h=new Image();h.src='hammer.svg';seaKeep.push(h)});
 // 잠수 장비 그림
 window.SeaGear=(()=>{const im=new Image(),ids=['g_sword','g_bow','g_staff','g_dagger','g_mace','g_axe','g_plate','g_leather','g_mantle','g_resonance','g_bastion','g_chalice'],wait=new Map();im.onload=()=>{for(const[c,i]of wait)draw(c,i);wait.clear()};im.src='gear.webp';
 function draw(c,id){const i=ids.indexOf(id);if(!c||i<0)return false;if(!im.naturalWidth){if(!im.complete)wait.set(c,id);return im.complete?false:true}const x=c.getContext('2d'),w=c.width||48,h=c.height||48,k=Math.min(w,h);x.clearRect(0,0,w,h);x.imageSmoothingQuality='high';x.drawImage(im,i%4*192,(i/4|0)*192,192,192,(w-k)/2,(h-k)/2,k,k);return true}const W={guard:0,archer:1,mage:2,rogue:3,cleric:4,storm:5};
