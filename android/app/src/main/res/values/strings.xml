@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">FATE FORGE</string>
     <string name="title_activity_main">FATE FORGE</string>
-    <string name="package_name">com.ssmjywyj.fateforge</string>
-    <string name="custom_url_scheme">com.ssmjywyj.fateforge</string>
+    <string name="package_name">com.rockstargarage.fateforge</string>
+    <string name="custom_url_scheme">com.rockstargarage.fateforge</string>
     <!-- Play 게임즈 번호: Play Console에서 만든 뒤 넣어요. 비밀값이 아니에요 -->
     <string name="game_services_project_id" translatable="false"></string>
 </resources>

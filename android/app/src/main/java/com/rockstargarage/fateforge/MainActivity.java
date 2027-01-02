@@ -1,4 +1,4 @@
-package com.ssmjywyj.fateforge;
+package com.rockstargarage.fateforge;
 
 import com.getcapacitor.BridgeActivity;
 

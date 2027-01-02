@@ -52,7 +52,7 @@ jobs:
           D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if 'iPhone' in d['name']][-1])")
           xcrun simctl boot $D && xcrun simctl bootstatus $D
           xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch $D com.ssmjywyj.fateforge; sleep 45; xcrun simctl io $D screenshot shot1.png; sleep 30; xcrun simctl io $D screenshot shot2.png
+          xcrun simctl launch $D com.rockstargarage.fateforge; sleep 45; xcrun simctl io $D screenshot shot1.png; sleep 30; xcrun simctl io $D screenshot shot2.png
           xcrun simctl spawn $D launchctl list | grep fateforge
           for i in 1 2; do sips -Z 700 -s format jpeg -s formatOptions 45 shot$i.png --out s$i.jpg >/dev/null; echo "SHOT$i:$(base64 -i s$i.jpg | tr -d '\n')"; done
       - uses: actions/upload-artifact@v4
