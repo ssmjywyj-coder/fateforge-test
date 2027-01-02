@@ -102,3 +102,4 @@ ns={'s':s,'imgs':imgs,'H':H,'ROOT':ROOT};exec(open('patch.py',encoding='utf8').r
 open(ROOT+'/index.html','w',encoding='utf8').write(s);print('완료',len(s.encode()),'바이트')
 subprocess.check_call(['python3',H+'/fixlang.py',ROOT+'/index.html'])  # 휴대폰 언어로 열기
 subprocess.check_call(['python3',H+'/gptart.py',ROOT+'/index.html'])
+subprocess.check_call(['python3',H+'/gptface.py'])
