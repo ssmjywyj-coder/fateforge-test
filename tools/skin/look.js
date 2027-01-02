@@ -30,9 +30,21 @@ module.exports=({get,set,rep,data,must,REPO})=>{let s=get();
  // 장치 문양
  const gl=JSON.parse(fs.readFileSync(__dirname+'/art/glyph.json','utf8'));let n=0;for(const id in gl)s=s.replace(new RegExp('(\\b'+id+":\\[')#\\w+(',')M[^']*(')"),(m,a,b,c)=>{n++;return a+gl[id][0]+b+gl[id][1]+c});must(n===6,'문양 '+n);set(s);
  // 장비 그림
- const fn=(name,head)=>{s=get();const i=s.indexOf('function '+name+'('+head);must(i>0,name);const j=s.indexOf('{',i);s=s.slice(0,j+1)+'/*S*/'+s.slice(j+1);set(s);return name};
- fn('paintGear','canvas,id');s=get().replace('/*S*/','if(window.SeaGear&&SeaGear.draw(canvas,id))return;');set(s);
- fn('paintForgedRune','canvas,id');s=get().replace('/*S*/','if(window.ForgeArt?.draw(canvas,id,"rune"))return;');
+ const fn=(name,head,code)=>{s=get();const i=s.indexOf('function '+name+'('+head);must(i>0,name);const j=s.indexOf('{',i);s=s.slice(0,j+1)+code+s.slice(j+1);set(s)};
+ fn('paintGear','canvas,id','if(window.SeaGear&&SeaGear.draw(canvas,id))return;');s=get();
+ fn('paintForgedRune','canvas,id','if(window.ForgeArt?.draw(canvas,id,"rune"))return;');s=get();
+ // 정비소 가운데 큰 장비: 도트 칼 대신 새 장비 그림
+ fn('weapon','c,cls,lv,cx,cy','if(window.SeaGear&&SeaGear.big(c,cls,lv,cx,cy))return;');s=get();
+ fn('aidIcon','cv,k','if(window.SeaGear)return SeaGear.aid(cv,k);');s=get();
+ rep('const c=cv.getContext("2d"),W=180,H=104,','if(cv.width!==540){cv.width=540;cv.height=312}const c=cv.getContext("2d"),W=180,H=104,');
+ s=get();{const a='c.imageSmoothingEnabled=true;\n  c.clearRect(0,0,W,H);\n  if(cls)';must(s.includes(a),'정비소 장면');s=s.replace(a,()=>'c.setTransform(3,0,0,3,0,0);'+a)}
+ set(s); rep('c.fillRect(44,38,88,25)','c.beginPath();c.ellipse(102,46,32,28,0,0,7);c.fill()');s=get();
+ {const a='c.rotate(-.18);H2(-46,-3,48,6,';must(s.includes(a),'정비소 도구');s=s.replace(a,()=>'c.rotate(-.18);if(window.SeaGear&&SeaGear.tool(c)){c.restore();return rest()}H2(-46,-3,48,6,');
+  // 도구를 그린 뒤 이어지는 불꽃 그리기를 함수로 묶어 두 길에서 함께 써요
+  const b='  for(const q of parts){q.x+=q.vx;',e='anim.flash=Math.max(0,anim.flash-.02)}';const i=s.indexOf(b),j=s.indexOf(e,i);must(i>0&&j>i&&j-i<700,'불꽃');const body=s.slice(i,j+e.length);s=s.slice(0,i)+'rest()}'+s.slice(j+e.length);const h='c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=true;';must(s.includes(h),'자리');s=s.replace(h,()=>h+'const rest=()=>{'+body.slice(0,-1)+'};')}
+ set(s);
+ // 음악: 가락과 화음을 새로 지었어요 (빠르기와 소리 내는 방법은 그대로)
+ {const m=s.match(/const FF_SCORE=\{[\s\S]*?\n\};/);must(m,'악보');s=s.replace(m[0],()=>'const FF_SCORE='+fs.readFileSync(__dirname+'/score.json','utf8').trim()+';')}
  // 첫 화면 이름
  s=s.replace(/ · V[\d.]+-beta-prep/g,'');
  // 머리말: 안 파는 상품·시험 안내 숨기기(app 가지 sync.sh 방식), 약관 창(app 가지 native.js 의 약관 보기에서 복사해 고침)
