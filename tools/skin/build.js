@@ -73,6 +73,8 @@ let out='',i=0,m;SC.lastIndex=0;const html=x=>x.split(/(<[^>]*>)/).map((p,k)=>k%
 while(m=SC.exec(s)){out+=html(s.slice(i,m.index))+'<'+m[1]+m[2]+'>'+(m[1]==='script'?doScript(m[3]):HG.test(m[3])?m[3].replace(/"([^"]*[가-힣][^"]*)"/g,(z,v)=>'"'+tr(v,'ko')+'"'):m[3])+'</'+m[1]+'>';i=SC.lastIndex}
 s=out+html(s.slice(i));s=s.replace('@@ROWS@@',()=>newRows.join('\n'));
 
+// 조합 이름은 게임 이름과 달라야 해요
+for(const[a,b]of[['海溝の灯火','灯火の探査隊'],['海沟灯火','灯火深潜队']])s=s.replace(new RegExp('((?:fated|company|fate)\\w*:")'+a+'"'),'$1'+b+'"');
 // 7) 영어 이름, 저장 이름
 const NAMES={KAEL:'HOLGER',ELARA:'TESS',LYRIA:'IRIS',NOX:'WREN',SEREN:'AMELIE',RYDEN:'OTTO',ISOLDE:'MAREN',FYNN:'TAVI',NERIA:'YLVA',KIRA:'SENA',MIRA:'ELIN',ZEPHYR:'NILO',ORIN:'DORSAN',VALEN:'CORVIN',VERA:'OONA',SABLE:'KELDA',MEREK:'TOBIN',SOL:'BRAM',VEX:'MORRA',RIVEN:'LUCAN',AURELIA:'ODETTE',EON:'PIERS',VOLTA:'VIKA',TEMPEST:'MARLOW'};
 for(const k in NAMES)s=s.replace(new RegExp('(["\'>])'+k+'(?=["\'<])','g'),'$1'+NAMES[k]);
