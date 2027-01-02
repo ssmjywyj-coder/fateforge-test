@@ -1,0 +1,24 @@
+// 그림을 모두 만들어 art/out 에 넣어요. 쓰는 법: cd tools/skin && npm i && node art/render.js [이름 일부]
+const fs=require('fs'),path=require('path'),http=require('http');const ROOT=path.resolve(__dirname,'..'),OUT=__dirname+'/out';
+const TY={'.js':'text/javascript','.html':'text/html','.css':'text/css','.json':'application/json','.woff2':'font/woff2','.woff':'font/woff'};
+const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TY[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)});
+const B6=['guard','archer','mage','rogue','cleric','storm'],A6=['isolde','fynn','neria','kira','mira','zephyr'],ALL=['guard','isolde','orin','valen','archer','fynn','vera','sable','mage','neria','merek','sol','rogue','kira','vex','riven','cleric','mira','aurelia','eon','storm','zephyr','volta','tempest'];
+const PH={guard:572,archer:572,mage:636,rogue:596,cleric:582,storm:632},J=JSON.stringify,jobs=[];const add=(n,e,q=.86)=>jobs.push([n,e,q]);
+// 게임 파일 안에 박히는 그림(dN)
+add('d4',`ui.atlas(${J(B6)},3,128)`,.9);add('d5',`ui.atlas(${J(A6)},3,128)`,.9);
+add('d6',`(()=>{const[c,x]=L.canvas(512,384);[[0,20,30,40],[1,21,31,41],[2,22,32,42]].forEach((r,j)=>r.forEach((n,i)=>x.drawImage(L.outline(L.shoot(sea.enemyCell(n),128,128,{yaw:.3,pitch:.2}),1.5,'#02151c'),i*128,j*128)));return c})()`,.9);
+add('d7',`ui.atlas(${J(B6)},3,384)`);add('d8',`ui.atlas(${J(A6)},3,256,true)`);
+ALL.forEach((id,i)=>add('d'+(9+i),`ui.portrait('${id}',768,${PH[ALL[i-i%4]]})`,.84));add('d33','ui.trim()');add('d34',`ui.atlas(${J(ALL)},4,128)`,.9);
+add('d35','place.zone(1,720,600)',.84);for(let z=2;z<=20;z++)add('d'+(34+z),`place.zone(${z},480,400,{ss:2})`,.84);
+add('d55',`(()=>{const[c,x]=L.canvas(1600,960);for(let i=0;i<60;i++){const b=i>=40,e=i>=30&&i<40;x.drawImage(L.outline(L.shoot(sea.enemyCell(i),160,160,{yaw:.3,pitch:.2,pad:b||e?1.12:1.08}),2,'#02151c',b?'#ff7a4a':e?'#ffd36a':null,b?7:5),i%10*160,(i/10|0)*160)}return c})()`,.9);
+[['d56','frame'],['d68','drumGold'],['d69','drumIron'],['d70','drumFrost']].forEach(([n,k])=>add(n,`ui.drum('${k}')`));[['d57','assault'],['d58','fortress']].forEach(([n,k])=>add(n,`ui.skinIcon('${k}',136,134)`));add('d59',"ui.skinIcon('balanced',138,134)");add('d60',"ui.simple(506,176,{fill:'amber',rim:'brass'})");add('d61','ui.gem()');add('d62',"ui.skinIcon('auto',138,134)");add('d63',"ui.skinIcon('x2',138,134)");
+add('d64',"ui.keyart(1228,1538,{cam:[0,2.75,10.6],look:[0,2.7,0],fov:38})",.84);add('d65',"ui.simple(348,130,{r:.2,rivet:false})");add('d66',"ui.simple(264,230,{r:.14,rivet:false,fill:'amber',rim:'brass',t:.02})");add('d67',"ui.simple(244,230,{r:.14,rivet:false,t:.02})");
+// 바깥 파일
+for(const n of['emblems','marks','specials','stones','badges','controls','regalia'])add(n,`ui.${n}()`,.9);add('plate','ui.plateBar()');
+add('gear','ui.gear()',.9);add('crest-en',"ui.crest('LANTERN\\nTRENCH',ui.KO,1100,468,6)",.92);add('crest-ja',"ui.crest('海溝の灯火',ui.JA,1100,355)",.92);add('crest-zh-Hans',"ui.crest('海沟灯火',ui.ZH,1100,412,14)",.92);
+add('smith',"ui.smith(1254,1254,{top:.515,edge:.6,win:.1,n:3,arm:[[.545,.395],[.567,.275],[.90,.105]],as:.9})");add('smith-wide',"ui.smith(1881,836,{top:.515,edge:.615,win:.075,n:5,arm:[[.546,.29],[.575,.13],[.85,-.03]],as:.95})");add('anvil',"ui.smith(1672,941,{top:.52,edge:.62,win:.08,n:5})");
+add('arena',"place.zone(1,1448,1086,{seed:9,ss:1.4})",.84);add('hall-mobile','ui.hallMobile()',.88);add('hall-reference','ui.hallWide()',.88);add('forge-mobile-reference','ui.forgeMobile(place.zone(1,1692,1020,{ss:1.3}))',.88);add('forge-pc-reference','ui.forgeWide(place.zone(1,1545,1056,{ss:1.3}))',.88);add('stone-reference','ui.stoneRef()',.88);
+for(const[n,s]of[['favicon',48],['icon-180',180],['icon-192',192],['icon-512',512],['icon-1024',1024]])add(n+'.png',`(()=>{const[c,x]=L.canvas(${s},${s});x.imageSmoothingQuality='high';x.drawImage(ui.appIcon(${Math.max(512,s)}),0,0,${s},${s});return c})()`,1);
+(async()=>{fs.mkdirSync(OUT,{recursive:true});await new Promise(r=>srv.listen(0,r));const{chromium}=require('playwright'),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage();p.on('pageerror',e=>{console.error(e.message);process.exitCode=1});p.on('console',m=>m.type()==='error'&&console.log(m.text().slice(0,300)));await p.goto(`http://localhost:${srv.address().port}/art/page.html`);await p.waitForFunction('window.ready',null,{timeout:60000});
+ for(const[n,e,q]of jobs){if(process.argv[2]&&!new RegExp(process.argv[2]).test(n))continue;const png=n.endsWith('.png'),u=await p.evaluate(`(${e}).toDataURL('image/${png?'png':'webp'}',${q})`);fs.writeFileSync(OUT+'/'+(png?n:n+'.webp'),Buffer.from(u.split(',')[1],'base64'))}
+ await b.close();srv.close();console.log('그림',fs.readdirSync(OUT).length)})();

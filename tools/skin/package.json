@@ -1,0 +1,13 @@
+{
+ "name": "lantern-trench-skin",
+ "private": true,
+ "description": "해구의 등불: 바탕 완성본의 글·색·그림을 바꾸는 도구",
+ "dependencies": {
+  "acorn": "^8.14.0",
+  "acorn-walk": "^8.3.4",
+  "three": "^0.170.0",
+  "@fontsource/do-hyeon": "^5",
+  "@fontsource/dela-gothic-one": "^5",
+  "@fontsource/zcool-qingke-huangyou": "^5"
+ }
+}
