@@ -89,3 +89,4 @@ console.log('완성',s.length,'바꾼 조각',log.length,'번역표',newRows.len
 require('child_process').execFileSync('python3',[__dirname+'/fixlang.py',REPO+'/index.html'],{stdio:'inherit'}); // 휴대폰 언어로 열기, 화면 제목 번역
 require('child_process').execFileSync('python3',[__dirname+'/gptart.py',REPO+'/index.html'],{stdio:'inherit'});
 require('child_process').execFileSync('python3',[__dirname+'/gpthall.py'],{stdio:'inherit'});
+require('child_process').execFileSync('python3',[__dirname+'/gptface.py'],{stdio:'inherit'});
