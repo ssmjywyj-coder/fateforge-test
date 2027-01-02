@@ -12,7 +12,7 @@ def r(a,b):
   assert s.count(a)>=1,a; s=s.replace(a,b)
 assert 'const FF_RELEASE=true' in s,'출시 모드가 아니에요'
 s,n=re.subn(r' · V[\d.]+-beta-prep','',s); assert n,'버전 글자를 못 찾았어요'
-r('<head>','<head><style>@layer ffApp{#adReserve,#homeShop,#homeShopPlate,#campShop,html body #homeScreen.shell .nav .ffShopTab.ffShopTab,html body .nav .ffShopTab.ffShopTab,.passReward.premium,#passPremium,#shopPassView,.passHint,#demoReward,.fhDrum:has([data-fh-preview]),[data-shop-item]{display:none!important}.passReward{grid-column:1/-1!important}}</style><script src="capacitor.js"></script><script src="native.js"></script>')
+r('<head>','<head><style>@layer ffApp{#adReserve,#campShop,.passReward.premium,#passPremium,.passHint,.shopSeason p.shopValue,.shopSeason>:not(button),#demoReward,.fhDrum:has([data-fh-preview]),[data-shop-item]{display:none!important}.passReward{grid-column:1/-1!important}}</style><script src="capacitor.js"></script><script src="native.js"></script>')
 s=re.sub(r'<link rel="manifest"[^>]*>|<meta name="robots"[^>]*>','',s)
 open('www/index.html','w',encoding='utf8').write(s)
 P
