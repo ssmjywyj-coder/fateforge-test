@@ -2252,7 +2252,7 @@ const FF_LOCALE_ROWS=`
 `;
 const FF_LANGS=["ko","en","ja","zh-Hans"];
 let ffLanguage="ko";
-try{const saved=localStorage.getItem("astravane.language");if(FF_LANGS.includes(saved))ffLanguage=saved}catch(e){}
+try{const saved=localStorage.getItem("astravane.language");if(FF_LANGS.includes(saved))ffLanguage=saved;else{const n=(navigator.languages&&navigator.languages[0]||navigator.language||"ko").toLowerCase();ffLanguage=/^ko/.test(n)?"ko":/^ja/.test(n)?"ja":/^zh/.test(n)?"zh-Hans":"en"}}catch(e){}
 const ffDictionary=new Map(FF_LOCALE_ROWS.trim().split("\n").filter(row=>row.trim()).map(row=>{
  const [ko,en,ja,zh]=row.split("|");return [ko,{en,ja,"zh-Hans":zh}]
 }));
