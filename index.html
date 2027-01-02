@@ -2273,7 +2273,7 @@ const FF_LOCALE_ROWS=`
 `;
 const FF_LANGS=["ko","en","ja","zh-Hans"];
 let ffLanguage="ko";
-try{const saved=localStorage.getItem("lanterntrench.language");if(FF_LANGS.includes(saved))ffLanguage=saved}catch(e){}
+try{const saved=localStorage.getItem("lanterntrench.language");if(FF_LANGS.includes(saved))ffLanguage=saved;else{const n=(navigator.languages&&navigator.languages[0]||navigator.language||"ko").toLowerCase();ffLanguage=/^ko/.test(n)?"ko":/^ja/.test(n)?"ja":/^zh/.test(n)?"zh-Hans":"en"}}catch(e){}
 const ffDictionary=new Map(FF_LOCALE_ROWS.trim().split("\n").filter(row=>row.trim()).map(row=>{
  const [ko,en,ja,zh]=row.split("|");return [ko,{en,ja,"zh-Hans":zh}]
 }));
@@ -4717,7 +4717,7 @@ html[lang="ja"] .ffFateBtns button{font-size:12px!important;letter-spacing:0!imp
  const tidyShop=()=>{try{for(const h of document.querySelectorAll("h3.shopSection")){let n=h.nextElementSibling;const mid=[];while(n&&!n.classList.contains("shopGrid")&&n.tagName!=="H3"&&n.tagName!=="SECTION"&&n.tagName!=="BUTTON"){mid.push(n);n=n.nextElementSibling}if(!n||!n.classList.contains("shopGrid"))continue;const cards=[...n.querySelectorAll(".shopCard")],empty=cards.length>0&&cards.every(c=>c.hidden||getComputedStyle(c).display==="none");for(const e of [h,n,...mid]){if(empty){if(!e.dataset.ffEmpty){e.dataset.ffEmpty="1";e.style.display="none"}}else if(e.dataset.ffEmpty){delete e.dataset.ffEmpty;e.style.display=""}}}}catch(e){}};
  setInterval(tidyShop,250);window.ffTidyShop=tidyShop;
  const lang=()=>typeof ffLanguage!=="undefined"?ffLanguage:"ko";
- const HEAD={"HERO PROFILE":{ko:"대원 프로필",ja:"隊員プロフィール","zh-Hans":"队员档案"},"EXPEDITION REWARDS":{ko:"탐사 보상",ja:"探査報酬","zh-Hans":"深潜奖励"},"REGION CODEX":{ko:"해역 도감",ja:"海域図鑑","zh-Hans":"海域图鉴"},"RUNE SKILL":{ko:"장치 스킬",ja:"装置スキル","zh-Hans":"装置技能"}};
+ const HEAD={"DIVER PROFILE":{ko:"대원 프로필",ja:"隊員プロフィール","zh-Hans":"队员档案"},"DIVE REWARDS":{ko:"탐사 보상",ja:"探査報酬","zh-Hans":"深潜奖励"},"ZONE CODEX":{ko:"해역 도감",ja:"海域図鑑","zh-Hans":"海域图鉴"},"CREW SKILL":{ko:"장치 스킬",ja:"装置スキル","zh-Hans":"装置技能"}};
  const COL={ko:{on:"수집 모드 켜기",off:"수집 모드 끄기",note:"부품으로 대원을 훈련하고 강화해요"},en:{on:"Turn collection on",off:"Turn collection off",note:"Train and upgrade divers with parts"},ja:{on:"収集モードをオン",off:"収集モードをオフ",note:"部品で隊員を訓練・強化"},"zh-Hans":{on:"开启收集模式",off:"关闭收集模式",note:"用零件训练并强化队员"}};
  let heads=null;
  const tidyText=()=>{try{const L=lang();if(!heads){heads=[];for(const e of document.querySelectorAll("strong,small")){const k=e.textContent.trim();if(HEAD[k]&&e.children.length===0)heads.push([e,k])}}
