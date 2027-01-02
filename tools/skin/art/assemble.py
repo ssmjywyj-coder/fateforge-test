@@ -30,13 +30,13 @@ for i in range(1,21):
     g=Image.open(f'{BG}/g_{i:02d}.png').convert('RGB');save(g.resize((720,600),L),str(33+i),82 if i>1 else 86)
 save(Image.open(BG+'/g_arena.png').convert('RGB'),'arena',84,True)
 def lobby(bg,ship,W,Hh,sw,pos):
-    b=o(BG,bg).resize((W,Hh),L);s=crop(o(SC,ship),.0);s=s.resize((sw,round(s.height*sw/s.width)),L);x,y=pos;g=Image.new('RGBA',b.size);g.alpha_composite(s,(max(0,x),max(0,y)),(max(0,-x),max(0,-y)));q=g.filter(ImageFilter.GaussianBlur(40));q.putalpha(q.getchannel('A').point(lambda v:int(v*.35)));b.alpha_composite(q);b.alpha_composite(g);return b
-lob=lobby("g_lobby","s_lobby",1228,1900,900,(150,420));save(lob.convert('RGB'),'lobby-tall',86,True);save(lob.crop((0,180,1228,1718)).convert('RGB'),'63',80)
-wide=lobby('g_lobbyw','s_lobbyw',1672,941,1080,(-40,150))
+    b=o(BG,bg).resize((W,Hh),L);s=crop(o(SC,ship),.0);s=s.resize((sw,round(s.height*sw/s.width)),L);x,y=pos;y=Hh-s.height if y is None else y;g=Image.new('RGBA',b.size);g.alpha_composite(s,(max(0,x),max(0,y)),(max(0,-x),max(0,-y)));q=g.filter(ImageFilter.GaussianBlur(40));q.putalpha(q.getchannel('A').point(lambda v:int(v*.35)));b.alpha_composite(q);b.alpha_composite(g);return b
+lob=lobby("g_lobby","s_lobby",1228,1900,1160,(50,330));save(lob.convert('RGB'),'lobby-tall',86,True);save(lob.crop((0,180,1228,1718)).convert('RGB'),'63',80)
+wide=lobby('g_lobbyw','s_lobbyw',1672,941,1080,(-40,None))
 save(wide.convert('RGB'),'lobby-wide',86,True)
 # 제어기
 for a,b in(('s_conwide','smith-wide'),('s_consq','smith'),('s_condesk','anvil')):save(Image.open(f'{SC}/{a}.png').convert('RGB'),b,84,True)
-for n in'controls regalia stones specials emblems marks plate badges guns relics crest-ko crest-en crest-ja crest-zh-Hans'.split():save(o(UI,n),n,90,True)
+for n in'controls regalia stones specials emblems marks plate badges guns gear relics crest-ko crest-en crest-ja crest-zh-Hans'.split():save(o(UI,n),n,90,True)
 # 단추를 떼어 쓰는 큰 그림들
 def over(base,ui,f):
     base=base.convert('RGBA');base.alpha_composite(o(UI,ui));save(base.convert('RGB'),f,88,True)

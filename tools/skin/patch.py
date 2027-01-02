@@ -35,8 +35,15 @@ s=re.sub(r'Georgia,\s*serif','AstraUI,system-ui,sans-serif',s).replace('Georgia'
 s=s.replace('html:not(:lang(ko))','html').replace('.hallLoaded:not(:lang(ko))','.hallLoaded').replace('html.hallLoaded:lang(ko)','html.hallLoaded:lang(xx)').replace('.originalPlates:lang(ko)','.originalPlates:lang(xx)')
 m=re.search(r'let tl="";function titleArt\(\)\{.*?\n',s).group(0)
 a=m.index('t.classList.remove("ffOwn")');e=m.index('i.onload');print(m[a:e+260])
-s=s.replace(m,m[:a]+'t.classList.remove("ffOwn");i.alt={en:"ASTRAVANE",ja:"アストラヴェイン"}[l.slice(0,2)]||(l.startsWith("zh")?"星帆舰队":"아스트라베인");'+m[e:])
+s=s.replace(m,m[:a]+'t.classList.remove("ffOwn");i.alt={en:"ASTRAVANE",ja:"アストラヴェイン"}[l.slice(0,2)]||(l.startsWith("zh")?"星帆舰队":"아스트라베인");'+m[e:].replace('"crest-en.webp"','l.startsWith("ko")?"crest-ko.webp":"crest-en.webp"'))
 s=re.sub(r"for\(const \[selector,caption\] of Object\.entries\(\{.*?\}\)\)","for(const [selector,caption] of [])",s,flags=re.S)
+# ── 함선 이름: 영어 대문자 대신 고른 언어의 이름을 보여 줘요 (이름표가 번역해요)
+from words import NAMES
+KON={l.split('|')[0]:l.split('|')[1] for l in NAMES.split('\n')}
+ids=dict(guard='철벽 기사',archer='은빛 사수',mage='화염술사',rogue='그림자 검사',cleric='별빛 사제',storm='폭풍술사',isolde='이졸데',fynn='핀',neria='네리아',kira='키라',mira='미라',zephyr='제피르',orin='오린',valen='발렌',vera='베라',sable='세이블',merek='메렉',sol='솔',vex='벡스',riven='리븐',aurelia='아우렐리아',eon='이온',volta='볼타',tempest='템페스트')
+s,n=re.subn(r'const HERO_NAMES=\{[^}]*\}','const HERO_NAMES='+json.dumps({k:KON[v] for k,v in ids.items()},ensure_ascii=False),s);assert n==1
+s=re.sub(r'\n\s*"englishName": "[A-Z ]*",','',s)
+r('$("profileRole").textContent=h.name+" · "+h.role','$("profileRole").textContent=h.role')
 # ── 장치 무늬
 import importlib.util
 RP=dict(re.findall(r"'(guard|archer|mage|rogue|cleric|storm)':\('#[0-9a-f]+','([^']+)'\)",open(H+'/art/ui.py').read()))
@@ -55,6 +62,7 @@ r('c.save();c.globalAlpha*=al;c.imageSmoothingEnabled=false;','c.save();c.global
 r(' c.save();c.imageSmoothingEnabled=false;\n if(enemyArtV080Ready){',' c.save();c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";\n if(enemyArtV080Ready){')
 r('const w=low()?0:Math.sin(e.stride||0)*(e.walk<1?1:0);','const w=low()?0:Math.sin(e.stride||0)*(e.walk<1?1:0)*.5;') if 'const w=low()?0:Math.sin(e.stride||0)*(e.walk<1?1:0);' in s else None
 s=s.replace('#26D9B0','#59d0ff').replace('#26d9b0','#59d0ff').replace('#7fd8c4','#8ae6ff')
+s=s.replace('imageSmoothingEnabled=false','imageSmoothingEnabled=true')
 # ── 작은 점 그림은 새 그림이 준비되면 그려요
 for f,k in(('paintItem','item'),('paintRune','rune')):
     a=f'function {f}(canvas,id){{if(window.ForgeArt?.draw(canvas,id,"{k}"))return;';r(a,f'function {f}(canvas,id){{if(!canvas)return;if(!window.ForgeArt){{setTimeout({f},250,canvas,id);return}}if(window.ForgeArt.draw(canvas,id,"{k}")||!/rune/.test("{k}")&&["home","heroes","forge","codex","coin","supply","rune","trophy","wall","sword","map","settings"].includes(id)||/rune/.test("{k}"))return;')
@@ -67,6 +75,23 @@ i=s.index(' window.ffPaintRelics=');j=s.index('window.ffRelicIds=',i)
 s=s[:i]+''' const relicArt=new Image();relicArt.src="relics.webp";window.ffPaintRelics=root=>root.querySelectorAll("canvas.ffRelicIcon").forEach(c=>{const k=Object.keys(SP).indexOf(c.dataset.r);if(k<0)return;const go=()=>{c.width=c.height=96;c.getContext("2d").drawImage(relicArt,k*96,0,96,96,0,0,96,96)};relicArt.complete&&relicArt.naturalWidth?go():relicArt.addEventListener("load",go,{once:true})});'''+s[j:]
 s=re.sub(r'("(?:skullBomb|starLure|callEdge|aegisMend|blastCore|pairSurge|twinHold|bloodForge|sharpEdge|masonHammer|bondSeal|luckyCoin|ultTome|quickHands|goldTooth|reaperMark)"): \[("[a-z.]{12}",? ?){12}\]',r'\1:1',s)
 r('.ffRelicIcon{display:block;width:48px;height:48px;image-rendering:pixelated}','.ffRelicIcon{display:block;width:48px;height:48px}')
+s=re.sub(r'(?<![\w$.])GOLD(?![\w$(:=,;)])','CREDITS',s)
+for a,b in(('EXPEDITION REWARDS','OPERATION REWARDS'),('HERO PROFILE','SHIP PROFILE'),('REGION CODEX','SECTOR CODEX'),('RUNE SKILL','SHIP SKILL'),('RUNE FORGE','MODULE CONSOLE'),('REGION ','SECTOR ')):s=s.replace(a,b)
+# ── 정비창 도움 물건·장비 그림, 망치 대신 용접 팔, 이긴 장면
+i=s.index(' function aidIcon(cv,k){');j=s.index(' const css=document.createElement("style"),frame=',i)
+s=s[:i]+' function aidIcon(cv,k){cv.width=cv.height=72;window.ForgeArt&&window.ForgeArt.draw(cv,k===0?2:3,"mark")}\n'+s[j:]
+i=s.index('function paintGear(canvas,id){');j=s.index('\nfunction ',i+10)
+s=s[:i]+'const gearSheet=new Image();gearSheet.src="gear.webp";\nfunction paintGear(canvas,id){if(!canvas)return;const k=GEAR_CATALOG.findIndex(x=>x.id===id);if(k<0)return;const go=()=>{const c=canvas.getContext("2d"),w=canvas.width||48,h=canvas.height||48;c.clearRect(0,0,w,h);c.imageSmoothingEnabled=true;c.drawImage(gearSheet,k*100,0,100,100,0,0,w,h)};gearSheet.complete&&gearSheet.naturalWidth?go():gearSheet.addEventListener("load",go,{once:true})}'+s[j:]
+i=s.index('c.save();c.translate(148,40);c.rotate(-.05+a*.95+.0);');j=s.index('for(const q of parts)',i)
+s=s[:i]+'''const M=master(),hit=a>-.16,tx=96+(a+1)*6,ty=30-(a+1)*3;c.save();c.lineCap="round";for(const [w,k] of [[9,"#0c1430"],[6,M?"#d8a04c":"#7f97c4"],[2,M?"#ffe6b0":"#dcecff"]]){c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(176,-2);c.lineTo(142+a*5,14);c.lineTo(tx,ty);c.stroke()}c.fillStyle="#0c1430";c.beginPath();c.arc(142+a*5,14,6,0,7);c.fill();c.fillStyle=M?"#ffd08a":"#59d0ff";c.beginPath();c.arc(142+a*5,14,3,0,7);c.fill();if(hit){c.shadowColor="#ff8a34";c.shadowBlur=9;c.strokeStyle="#ffe9c4";c.lineWidth=3;c.beginPath();c.moveTo(tx,ty);c.lineTo(90,50);c.stroke()}c.restore()}
+  '''+s[j:]
+i=s.index('["#16232a","#1b2b31"');j=s.index('try{const p=(game.s.party&&game.s.party.length',i)
+s=s[:i]+'''const rise=Math.min(1,e/1400),art=window.AnvilView&&window.AnvilView.arena;c.fillStyle="#0a1028";c.fillRect(0,0,W,H);if(art&&art.naturalWidth)c.drawImage(art,0,410,1448,676,0,0,W,H);{const g=c.createRadialGradient(90,26,1,90,26,8+52*rise);g.addColorStop(0,"rgba(255,250,232,"+.95*rise+")");g.addColorStop(.25,"rgba(255,178,84,"+.6*rise+")");g.addColorStop(1,"rgba(80,120,255,0)");c.fillStyle=g;c.fillRect(0,0,W,H);c.strokeStyle="rgba(138,230,255,"+(1-rise*.5)+")";c.lineWidth=1.5;c.beginPath();c.ellipse(90,26,70*rise,18*rise,-.2,0,7);c.stroke()}
+  '''+s[j:]
+s=s.replace('["#e3cf98","#8fb5a6","#a85a4e","#e9dfc2"]','["#8ae6ff","#ffae54","#cf8cff","#eaf5ff"]')
+# 글 모양(CSS) 안에 남은 메모
+s=re.sub(r'(?<![:"\'\w])/\*(?:(?!\*/|`|</script>).){1,900}?\*/',' ',s,flags=re.S)
+open('/tmp/c.html','w',encoding='utf8').write(s);subprocess.check_output(['node','-e',js],cwd=H)
 # ── 머리말
 s=re.sub(r' · V[\d.]+-beta-prep','',s)
 s=re.sub(r'<title>[^<]*</title>','<title>아스트라베인</title>',s)

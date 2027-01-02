@@ -30,10 +30,10 @@ def fleet(parts):
         a=ALLY[cls][v];k=K(a[1],a[2],a[3],random.Random(name));ally(cls,v,k);place(k.obs,loc,rot,sc)
 def lobby(res,camloc,look,lens):
     reset();bpy.context.scene.cycles.samples=48;k=K('#dfe5f0','#2c4f9e','#6fd6ff',random.Random('lobby'),q=2.6);carrier(k);place(k.obs,(0,0,0),(0,0,0),1)
-    fleet([('l1','storm',0,(-.9,4.0,-1.25),(.05,.12,.06),.5),('l2','rogue',0,(2.0,3.2,1.25),(0,-.25,-.05),.5),('l3','archer',2,(-2.9,.2,1.25),(0,.2,.1),.42),('l4','mage',0,(2.3,1.6,-1.5),(0,0,-.1),.42)])
+    fleet([('l1','storm',0,(-.9,4.0,-1.25),(.05,.12,.06),.5),('l2','rogue',0,(2.0,3.2,1.25),(0,-.25,-.05),.5),('l3','archer',2,(-2.5,1.2,1.5),(0,.2,.1),.42),('l4','mage',0,(2.3,1.6,-1.5),(0,0,-.1),.42)])
     cam(camloc,look,lens,res);area((-7,8,7),(0,0,0),2600,'#ffe9cf',5);area((8,2,1),(0,0,0),1300,'#4f8dff',5);area((-2,-9,5),(0,0,0),2400,'#ff8a4a',4);area((0,6,-5),(0,0,0),420,'#7a5cff',5)
-def sc_lobby():lobby((1228,1538),(-4.6,11.6,4.0),(.1,.75,.0),56)
-def sc_lobbyw():lobby((1400,941),(-6.2,10.6,3.2),(.3,.5,.1),62)
+def sc_lobby():lobby((1228,1538),(-4.6,11.6,4.0),(.1,.75,.0),42)
+def sc_lobbyw():lobby((1400,941),(-6.2,10.6,3.2),(.35,.5,.1),47)
 def sc_icon():
     reset();k=K('#eef2fa','#2c5ab8','#7fe0ff',random.Random('icon'),q=2);carrier(k);place(k.obs,(0,0,0),(0,.16,0),1);bpy.context.scene.cycles.samples=64
     cam((-3.9,9.0,3.9),(.15,.35,.28),58,(1024,1024));area((-6,7,7),(0,0,0),2300,'#fff0dc',4);area((8,1,1),(0,0,0),1500,'#4f8dff',5);area((-1,-9,5),(0,0,0),2600,'#ff8a4a',4)

@@ -44,7 +44,7 @@ NAMES='''
 군집에 강한 화살 연사|군집에 강한 산탄 연사|Scatter barrage effective against swarms|群れに強い散弾の連射|克制群敌的散弹连射
 달빛 보호막|위성 보호막|Satellite Shield|衛星シールド|卫星护盾
 질풍의 발걸음|가속 항로|Boost Lane|加速航路|加速航道
-대지의 성채|운석 방벽|Asteroid Wall|隕石防壁|陨石壁垒
+대지의 성채|운석 방벽|Asteroid Barrier|隕石防壁|陨石壁垒
 전장의 맹세|함대 지휘|Fleet Command|艦隊指揮|舰队指挥
 철갑 관통|장갑 파쇄탄|Armor Breaker|装甲破砕弾|破甲弹
 가시덩굴 덫|중력 그물|Gravity Net|重力ネット|重力网
@@ -555,7 +555,7 @@ You saved a wall that was about to fall>You saved a carrier on the brink
 Auto depart only starts waves. Tap Forge when ready>Auto launch only starts waves. Tap Ignite when ready
 Auto depart on>Auto launch on
 Auto next>Auto launch
-Auto go>Auto launch
+Auto go>Auto
 Set Out>Launch
 Set out>Launch
 Deploy>Launch
@@ -671,6 +671,9 @@ Ironwall>Armor Brace
 resonance>sync
 ''')
 JA=t('''
+ルーン鍛造所>モジュール制御室
+ルーン鍛冶場>モジュール制御室
+ルーン工房>モジュール制御室
 影の変種>隠蔽変種
 火炎の変種>高熱変種
 炎の変種>高熱変種
