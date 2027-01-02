@@ -1,0 +1,15 @@
+@layer ffApp{
+/* 아직 안 파는 상품과 광고 자리는 숨겨요 (원본 앱판과 같은 규칙) */
+#adReserve,#campShop,.passReward.premium,#passPremium,.passHint,.shopSeason p.shopValue,.shopSeason>:not(button),#demoReward,.fhDrum:has([data-fh-preview]),[data-shop-item]{display:none!important}.passReward{grid-column:1/-1!important}
+/* 첫 화면: 성운 위의 모함 */
+html body #homeScreen .cBackdrop,html.hallLoaded body.ffCompact #homeScreen:not([hidden]) .cBackdrop{background:#0a1028 url(lobby-tall.webp) center top/cover no-repeat!important;inset:0!important;width:100%!important;height:100%!important;mask-image:linear-gradient(#000 52%,#0009 72%,#0005)!important;filter:none!important}
+html body #homeScreen .cBackdrop .ffArtB,html body #homeScreen .cBackdrop .ffArtC,html body #homeScreen .ffTitle:before{display:none!important}
+html body #homeScreen .cBackdrop:after{background:linear-gradient(#070c22b0,transparent 20% 48%,#070c22e0 74%,#070c22)!important;display:block!important}
+html body.ffCompact #homeScreen:not([hidden]):before{background:#080d22!important}
+/* 제어기: 망치질 대신 빛줄기 */
+html body #battleScreen .forgeMechanical :is(.strikeHead,.strikeCover){display:none!important}
+html body #battleScreen .forgeMechanical.forgingNow:before,html body #battleScreen .forgeMechanical.striking:after{display:none!important}
+html body #battleScreen .forgeMechanical:before{display:none!important}
+html body #battleScreen .forgeMechanical.forgingNow{filter:brightness(1.18) saturate(1.15)!important}
+@media(min-width:900px) and (orientation:landscape){html body #homeScreen .cBackdrop,html.hallLoaded body.ffCompact #homeScreen:not([hidden]) .cBackdrop{background-image:url(lobby-wide.webp)!important;background-position:left center!important;mask-image:none!important}html body #homeScreen .cBackdrop:after{background:linear-gradient(90deg,transparent 45%,#070c22cc 66%)!important}}
+}

@@ -1,13 +1,13 @@
 {
- "name": "운명 원정대",
- "short_name": "운명 원정대",
+ "name": "아스트라베인",
+ "short_name": "아스트라베인",
  "start_url": "./",
  "scope": "./",
  "id": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#101923",
- "theme_color": "#101923",
+ "background_color": "#0a1028",
+ "theme_color": "#0a1028",
  "icons": [
   {
    "src": "icon-192.png",
@@ -27,5 +27,6 @@
    "type": "image/png",
    "purpose": "maskable"
   }
- ]
+ ],
+ "description": "모듈을 맞춰 모함을 지키는 우주 함대 방어 게임"
 }
