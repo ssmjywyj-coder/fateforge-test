@@ -1,0 +1,105 @@
+/* 별바다 함대 시즌 옷 (시안) — html.ffFleet 가 붙어 있을 때만 작동해요. 지우면 원래 게임 그대로예요. */
+@layer ffFleet{
+html.ffFleet{--fltSea:#050a18;--fltInk:#0d1730;--fltLine:#5f7fae;--fltIce:#8be4ff;--fltCoral:#ff6a3a;--fltCream:#f4f7ff;--fltFace:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif;
+ --fltPlate:linear-gradient(180deg,#1c2b50f2,#0c1630f2);--fltCut:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px)}
+html.ffFleet body,html.ffFleet body::before{background:var(--fltSea)!important}
+html.ffFleet #homeScreen .fleetCap span{-webkit-text-fill-color:currentColor!important;visibility:visible!important;position:static!important;text-indent:0!important;display:inline!important;font:inherit!important;color:inherit!important;opacity:1!important;letter-spacing:inherit!important;text-shadow:inherit!important}
+/* ── 로비 ── */
+html.ffFleet #homeScreen:not([hidden])::before{background:none!important}
+html.ffFleet #homeScreen:not([hidden]){background:var(--fltSea)!important}
+html.ffFleet #homeScreen .cBackdrop{inset:0!important;width:100%!important;height:100%!important;background:url(art/lobby.webp) 50% -42px/auto 84% no-repeat var(--fltSea)!important;filter:none!important;-webkit-mask:linear-gradient(#000 58%,transparent 77%)!important;mask:linear-gradient(#000 58%,transparent 77%)!important}
+html.ffFleet #homeScreen .cBackdrop::after{background:linear-gradient(180deg,#050a18e6 0,#050a18a6 14%,#050a1800 24%,#050a1800 52%,#050a18e0 66%,#050a18 78%)!important}
+html.ffFleet #homeScreen .cBackdrop .ffArtB{display:none!important}
+html.ffFleet #homeScreen .lobbyArt::before,html.ffFleet #homeScreen .lobbyActions::before{display:none!important}
+html.ffFleet #homeScreen .ffTitle{top:52px!important;height:auto!important;transform:none!important;filter:none!important;color:transparent!important;font-size:0!important}
+html.ffFleet #homeScreen .ffTitle>*{display:none!important}
+html.ffFleet #homeScreen .ffTitle::before{content:attr(data-fleet)!important;display:block!important;position:static!important;width:auto!important;height:auto!important;background:linear-gradient(180deg,#fff 20%,#a9dcff 88%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;font:800 46px/1.3 var(--fltFace)!important;letter-spacing:-.03em!important;text-shadow:none!important;filter:none!important;opacity:1!important}
+html.ffFleet #homeScreen .ffTitle::after{content:attr(data-fleet-sub)!important;display:block!important;position:static!important;width:auto!important;height:auto!important;background:none!important;color:#ffb393!important;font:700 13px/1.4 var(--fltFace)!important;letter-spacing:.02em!important;margin-top:1px!important;text-shadow:0 1px 6px #000!important;opacity:1!important}
+html.ffFleet #homeScreen .lobbyHead>:is(.cCur,.lobbyCurrency){background:var(--fltPlate)!important;border:1px solid #5f7fae99!important;border-radius:7px!important;color:var(--fltCream)!important}
+html.ffFleet #homeScreen .lobbyHead>*{gap:5px!important;padding:0 9px 0 7px!important;justify-content:center!important}html.ffFleet #homeScreen .lobbyHead>*>canvas{display:none!important}html.ffFleet #homeScreen .lobbyHead .fleetIco{width:18px;height:18px;color:var(--fltIce);flex:none}html.ffFleet #homeScreen .lobbyHead>.lobbyCurrency .fleetIco{color:#ffd27a}
+html.ffFleet #homeScreen button.btn{font-family:var(--fltFace)!important;text-shadow:none!important}
+html.ffFleet #homeScreen .lobbyMenu button.btn{padding:0!important;position:relative!important;background:var(--fltPlate)!important;border:0!important;clip-path:var(--fltCut)!important;box-shadow:inset 0 0 0 1.5px #6d8dbf!important;color:transparent!important;font-size:0!important}
+html.ffFleet #homeScreen .lobbyMenu button.btn>*:not(.fleetCap):not(#homeMissionReady){display:none!important}
+html.ffFleet #homeScreen .lobbyMenu button.btn::before,html.ffFleet #homeScreen .lobbyMenu button.btn::after{display:none!important}
+html.ffFleet #homeScreen .lobbyMenu button.btn .fleetCap{display:flex!important;position:absolute!important;inset:0!important;align-items:center;justify-content:center;gap:9px;color:var(--fltCream)!important;font:700 17px/1 var(--fltFace)!important;opacity:1!important}
+html.ffFleet .fleetCap svg{width:25px;height:25px;flex:none;color:var(--fltIce)}
+html.ffFleet #homeScreen #expedition.btn{background:linear-gradient(180deg,#ff8f5e,#f2501f 55%,#c93a12)!important;border:0!important;clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,22px 100%,0 50%)!important;box-shadow:inset 0 3px 0 #ffd0b8,inset 0 -4px 0 #8f2408!important;color:transparent!important;font-size:0!important;height:72px!important;min-height:0!important}
+html.ffFleet #homeScreen #expedition.btn::before,html.ffFleet #homeScreen #expedition.btn::after{display:none!important}
+html.ffFleet #homeScreen #expedition .fleetCap{display:flex!important;align-items:center;justify-content:center;gap:10px;height:100%;color:#fff!important;font:800 30px/1 var(--fltFace)!important;letter-spacing:-.01em;text-shadow:0 2px 0 #9b2b0c!important}
+html.ffFleet #homeScreen #expedition .fleetCap svg{width:28px;height:28px;color:#fff}
+html.ffFleet #homeScreen .nav{background:linear-gradient(180deg,#14213ff5,#080f22f5)!important;border:0!important;border-top:1.5px solid #6d8dbf!important;border-radius:14px!important;box-shadow:0 0 0 1px #2c4270!important}
+html.ffFleet #homeScreen .nav::before,html.ffFleet #homeScreen .nav::after{display:none!important}
+html.ffFleet #homeScreen .nav button{background:none!important;color:transparent!important;font-size:0!important;border:0!important;box-shadow:none!important;position:relative!important;text-shadow:none!important}
+html.ffFleet #homeScreen .nav button>*:not(.fleetCap){display:none!important}html.ffFleet #homeScreen .nav button::before,html.ffFleet #homeScreen .nav button::after{display:none!important}
+html.ffFleet #homeScreen .fleetCap{-webkit-text-fill-color:currentColor!important;text-indent:0!important}
+html.ffFleet #homeScreen .nav .fleetCap{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:absolute;inset:0;color:#c3d1ea!important;font:600 12.5px/1 var(--fltFace)!important;opacity:1!important}
+html.ffFleet #homeScreen .nav .fleetCap svg{width:27px;height:27px;color:#9fb6dc}
+html.ffFleet #homeScreen .nav button:is(.active,[aria-current],[data-nav=home]) .fleetCap{color:#fff!important;background:radial-gradient(60% 70% at 50% 100%,#ff6a3a66,transparent)}
+html.ffFleet #homeScreen .nav button:is(.active,[aria-current],[data-nav=home]) .fleetCap svg{color:#ff9a72}
+html.ffFleet #homeScreen .fleetHint{position:absolute!important;left:0;right:0;top:635px;text-align:center;color:#cfe0fb;font:600 14px/1 var(--fltFace);z-index:4;pointer-events:none}
+html.ffFleet #homeScreen .fleetPlay{position:absolute!important;z-index:5;left:18px;right:18px;top:452px;height:56px;margin:0!important;display:flex;align-items:center;gap:11px;padding:0 14px 0 12px;background:linear-gradient(90deg,#102a4ef2,#1b1f4af2);box-shadow:inset 0 0 0 1.5px #8be4ffb0;border:0;clip-path:var(--fltCut);color:#fff;text-align:left;font:700 15px/1.25 var(--fltFace)}
+html.ffFleet .fleetPlay svg{width:34px;height:34px;color:var(--fltIce);flex:none}html.ffFleet .fleetPlay small{display:block;font:500 12px/1.3 var(--fltFace);color:#bcd3f2}html.ffFleet .fleetPlay em{margin-left:auto;font:700 13px/1 var(--fltFace);color:#0a1226;background:var(--fltIce);padding:7px 10px;border-radius:6px}
+/* ── 전투 ── */
+html.ffFleet #battleScreen{background:radial-gradient(120% 50% at 50% 100%,#14264d,var(--fltSea) 70%)!important;font-family:var(--fltFace)!important}
+html.ffFleet #battleScreen :is(.stat,#menu,.unit,.callChip,.ffCoach,.forgeReceipt){background:var(--fltPlate)!important;border:1px solid #5575a8!important;border-radius:8px!important;color:var(--fltCream)!important;font-family:var(--fltFace)!important;box-shadow:none!important}
+html.ffFleet #battleScreen :is(.stat strong,.ffCoach b,.callChip b,.anvilHeading,.strikeHead){font-family:var(--fltFace)!important}
+html.ffFleet #battleScreen .unit.selected{border:2px solid var(--fltIce)!important;background:linear-gradient(#23467a,#122446)!important}
+html.ffFleet #battleScreen .callChip.on{border-color:var(--fltCoral)!important;background:linear-gradient(#5a2a24,#2a1522)!important}
+html.ffFleet #battleScreen #hpbar{background:linear-gradient(#9cecff,#2f9fe0)!important}
+html.ffFleet #battleScreen .stage{border:0!important;background:var(--fltSea)!important}
+html.ffFleet #battleScreen #field{border:1px solid #5575a8!important;border-radius:10px!important}
+html.ffFleet #battleScreen .forgeMechanical,html.ffFleet #battleScreen .forgeMechanical::before{background:url(art/dock-wide.webp) 50% 40%/100% auto no-repeat!important;filter:none!important}
+html.ffFleet #battleScreen .forgeMechanical::before{display:none!important}
+html.ffFleet #battleScreen .reels::before,html.ffFleet #battleScreen .reel::before{display:none!important}
+html.ffFleet #battleScreen .forge #reels .reel{background:none!important}
+html.ffFleet #battleScreen #reels .reel canvas{filter:drop-shadow(0 5px 6px #000a)!important}
+html.ffFleet #battleScreen :is(.strikeHead,.strikeCover,.strikeFlare){display:none!important}
+html.ffFleet #battleScreen :is(.cForm,.holdBtn,.skillTrigger,.cSkill,#odBtn,#fight,#spin){border:0!important;border-image:none!important;font-family:var(--fltFace)!important;text-shadow:none!important}
+html.ffFleet #battleScreen :is(.cForm,.holdBtn,.cSkill){background:var(--fltPlate)!important;box-shadow:inset 0 0 0 1.5px #5f7fae!important;border-radius:8px!important;color:var(--fltCream)!important}
+html.ffFleet #battleScreen .skillTrigger{background:none!important;box-shadow:none!important}
+html.ffFleet #battleScreen .cForm::before{background:none!important;content:""!important}html.ffFleet #battleScreen .cForm .ffFn{color:var(--fltCream)!important;font:700 15px/1 var(--fltFace)!important}
+html.ffFleet #battleScreen .cForm .fleetIco{position:absolute;left:20%;top:50%;transform:translateY(-50%);width:25px;height:25px;color:var(--fltIce)}html.ffFleet #battleScreen .cForm{position:relative!important}
+html.ffFleet #battleScreen .cForm.on{background:linear-gradient(#2a5b96,#15315f)!important;box-shadow:inset 0 0 0 2px var(--fltIce)!important}
+html.ffFleet #battleScreen :is(#fight,#spin){background:linear-gradient(180deg,#ff8f5e,#f2501f 55%,#c93a12)!important;box-shadow:inset 0 2px 0 #ffd0b8,inset 0 -3px 0 #8f2408!important;border-radius:10px!important;color:#fff!important}
+html.ffFleet #battleScreen :is(#fight,#spin)::before{background:none!important}
+html.ffFleet #battleScreen #odBtn{background:linear-gradient(#3a2350,#1f1434)!important;box-shadow:inset 0 0 0 1.5px #c07bff!important;border-radius:10px!important;color:#fff!important}
+html.ffFleet #battleScreen .ffEnergy{background:linear-gradient(90deg,#0000,#050a18ee 17%,#050a18ee 83%,#0000)!important;font-family:var(--fltFace)!important}
+html.ffFleet #battleScreen :is(#cAuto,#cSpeed){filter:hue-rotate(50deg) saturate(1.6)!important}
+html.ffFleet #battleScreen .cForm .ffFn{opacity:1!important;position:static!important;padding-left:32px!important;width:auto!important}html.ffFleet #battleScreen .cForm{justify-content:center!important;align-items:center!important;padding:0!important}html.ffFleet #battleScreen #spin{padding:0!important;text-align:center!important;justify-content:center!important}html.ffFleet #battleScreen #spin::after{margin:0!important;padding:0!important;position:static!important;transform:none!important}html.ffFleet #battleScreen .cForm .ffFn i{display:none!important}
+html.ffFleet #battleScreen #spin::after{color:#fff!important;font-family:var(--fltFace)!important;text-shadow:0 1px 0 #9b2b0c!important}
+/* ── 정비창 ── */
+html.ffFleet .ffSmith{background:var(--fltSea)!important;font-family:var(--fltFace)!important}
+html.ffFleet .ffSmith .in{background:none!important}
+html.ffFleet .ffSmith :is(h2,b,button,.hits,.nm,.odds div){font-family:var(--fltFace)!important}
+html.ffFleet .ffSmith h2{color:var(--fltCream)!important;font-weight:800!important}
+html.ffFleet .ffSmith .hits{background:linear-gradient(#5a2a24,#2a1522)!important;border:1px solid var(--fltCoral)!important;color:#ffd6c5!important;border-radius:7px!important}
+html.ffFleet .ffSmith :is(.who button,.odds>div,.aids button,.matr button,.trs>*){background:var(--fltPlate)!important;border:1px solid #5575a8!important;border-radius:8px!important;color:var(--fltCream)!important}
+html.ffFleet .ffSmith .who button.on{border:2px solid var(--fltIce)!important;background:linear-gradient(#23467a,#122446)!important}
+html.ffFleet .ffSmith .trs>* *{color:inherit!important}
+html.ffFleet .ffSmith .who canvas{image-rendering:auto!important}
+html.ffFleet .ffSmith .scene{background:url(art/dock-empty.webp) 50% 62%/112% auto no-repeat!important;border:1px solid #5575a8!important;border-radius:10px!important;position:relative!important;overflow:hidden!important}
+html.ffFleet .ffSmith .scene>canvas{opacity:0!important}
+html.ffFleet .ffSmith .scene::after{content:"";position:absolute;left:50%;top:22%;width:42%;aspect-ratio:1;background:url(art/ships.webp) calc(var(--fltShip,0)*20%) 0/600% 100% no-repeat;transform:translateX(-50%) perspective(420px) rotateX(38deg);filter:drop-shadow(0 16px 10px #000c)}
+html.ffFleet .ffSmith .scene .nm{background:#071026d9!important;border-left:3px solid var(--fltCoral)!important;z-index:2;color:#dbe7fb!important}html.ffFleet .ffSmith .scene .nm :is(b,em,span){color:inherit!important}
+html.ffFleet .ffSmith .lvb i{background:#16233f!important;border-color:#5575a8!important}html.ffFleet .ffSmith .lvb i.on{background:var(--fltIce)!important}
+html.ffFleet .ffSmith .slot{background:url(art/dock-wide.webp) 50% 45%/100% auto no-repeat!important;filter:none!important;border-radius:10px!important}
+html.ffFleet .ffSmith .slot::before{display:none!important}
+html.ffFleet .ffSmith .slot canvas{background:none!important;padding:0!important;width:25%!important;top:39%!important;height:auto!important;aspect-ratio:1.26!important;filter:drop-shadow(0 4px 5px #000a)}
+html.ffFleet .ffSmith .slot canvas:nth-child(1){left:13%!important}html.ffFleet .ffSmith .slot canvas:nth-child(2){left:37.5%!important}html.ffFleet .ffSmith .slot canvas:nth-child(3){left:62%!important}
+html.ffFleet .ffSmith :is(.go,.tk,.x){border:0!important;border-image:none!important;background:var(--fltPlate)!important;box-shadow:inset 0 0 0 1.5px #5f7fae!important;border-radius:10px!important;color:var(--fltCream)!important;text-shadow:none!important}
+html.ffFleet .ffSmith .go:not(:disabled){background:linear-gradient(180deg,#ff8f5e,#f2501f 55%,#c93a12)!important;box-shadow:inset 0 2px 0 #ffd0b8,inset 0 -3px 0 #8f2408!important;color:#fff!important}
+html.ffFleet .ffSmith :is(.go,.tk,.x)::before,html.ffFleet .ffSmith :is(.go,.tk,.x)::after{display:none!important}
+/* 색 고르기용: B안은 지금 게임의 청록·금색을 이어 써요 */
+html.ffFleet.fleetB #homeScreen #expedition.btn{background:linear-gradient(180deg,#22b98a,#0a7a59 55%,#04553d)!important;box-shadow:inset 0 0 0 2.5px #e0bd74!important}
+html.ffFleet.fleetB #homeScreen #expedition .fleetCap{color:#ffeec4!important;text-shadow:0 2px 0 #033e2d!important}
+html.ffFleet.fleetB #homeScreen #expedition .fleetCap svg{color:#ffeec4}
+html.ffFleet.fleetB{--fltSea:#041114;--fltIce:#74e6c6;--fltCoral:#d5aa59;--fltCream:#f5e9c9;--fltPlate:linear-gradient(180deg,#12302ff2,#081a1cf2)}
+html.ffFleet.fleetB #homeScreen .lobbyMenu button.btn{box-shadow:inset 0 0 0 1.5px #b08f55!important}
+html.ffFleet.fleetB #homeScreen .nav{background:linear-gradient(180deg,#0f2a2af5,#061416f5)!important;border-top-color:#b08f55!important;box-shadow:0 0 0 1px #4a4630!important}
+html.ffFleet.fleetB #homeScreen .ffTitle::before{background-image:linear-gradient(180deg,#fff3cf,#d8b06a)!important}
+html.ffFleet.fleetB #homeScreen .ffTitle::after{color:#8fe8cf!important}
+html.ffFleet.fleetB #homeScreen .cBackdrop{background-image:url(art/lobby-b.webp)!important}
+html.ffFleet.fleetB .fleetPlay{background:linear-gradient(90deg,#0f3433f2,#14282cf2)}html.ffFleet.fleetB .fleetHint{color:#d9ead9}
+html.ffFleet.fleetB #homeScreen .nav button[data-nav=home] .fleetCap{background:radial-gradient(60% 70% at 50% 100%,#26d9b066,transparent)!important}
+html.ffFleet.fleetB #homeScreen .nav button[data-nav=home] .fleetCap svg{color:#74e6c6!important}
+}
