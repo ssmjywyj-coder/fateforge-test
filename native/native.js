@@ -1,0 +1,15 @@
+// FATE FORGE 앱 껍데기: 저장 지키기, 안드로이드 뒤로 단추, 약관·개인정보 보기. 밖으로 보내는 것은 없어요
+// (저장 지키기 방식은 혈맹주 앱의 native/native.js에서 복사해 고쳤어요)
+(()=>{const C=window.Capacitor,nat=!!(C&&C.isNativePlatform&&C.isNativePlatform()),P=n=>{try{return C.registerPlugin(n)}catch(e){return null}};
+const lang=()=>{try{return ffLanguage}catch(e){return 'ko'}},T={ko:['이용약관','개인정보처리방침','문의','닫기'],en:['Terms','Privacy Policy','Support','Close'],ja:['利用規約','プライバシーポリシー','お問い合わせ','閉じる'],'zh-Hans':['使用条款','隐私政策','联系我们','关闭']},t=i=>(T[lang()]||T.ko)[i];
+let box=null;const shut=()=>{if(box){box.remove();box=null;return true}return false};
+function view(f){shut();box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#111413;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)';const b=document.createElement('button');b.type='button';b.textContent=t(3);b.style.cssText='align-self:flex-end;margin:8px 12px;min-height:44px;padding:0 18px;font:700 16px system-ui;color:#e9dfc6;background:#22343c;border:1px solid #b9924c;border-radius:8px';b.onclick=shut;const i=document.createElement('iframe');i.src=f+'.html#'+lang();i.title=f;i.style.cssText='flex:1;border:0;width:100%';box.append(b,i);(document.querySelector('dialog[open]')||document.body).append(box)}
+function row(){const d=document.getElementById('audioClose');if(!d)return;let r=document.getElementById('ffLegal');if(!r){r=document.createElement('div');r.id='ffLegal';r.style.cssText='display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;margin:12px 0';['terms','privacy','support'].forEach(f=>{const b=document.createElement('button');b.type='button';b.dataset.f=f;b.style.cssText='background:none;border:0;color:#d8c693;text-decoration:underline;font:14px system-ui;min-height:44px;padding:0 8px';b.onclick=()=>view(f);r.append(b)});d.before(r)}[...r.children].forEach((b,i)=>{if(b.textContent!==t(i))b.textContent=t(i)})}
+addEventListener('DOMContentLoaded',()=>{row();setInterval(row,1500)});
+if(!nat)return;const App=P('App'),Pref=P('Preferences');P('SplashScreen');P('StatusBar');
+const KEY='ff_save_v1',keys=()=>Object.keys(localStorage).filter(k=>k.startsWith('fateforge.')),has=()=>keys().some(k=>!/language|audio/.test(k));let was='';
+const flush=async()=>{if(!has())return;const o={};for(const k of keys())o[k]=localStorage.getItem(k);const v=JSON.stringify(o);if(v===was)return;try{await Pref.set({key:KEY,value:v});was=v}catch(e){}};
+setInterval(flush,15000);App.addListener('appStateChange',s=>{if(!s.isActive)setTimeout(flush,50)});
+App.addListener('backButton',()=>{if(shut())return;const d=document.querySelector('dialog[open]');if(d)return d.close();App.minimizeApp()});
+// 웹 저장이 비었는데 앱 저장이 남아 있으면 되살려요 (한 번만)
+(async()=>{if(has()||sessionStorage.ff_r)return;try{const v=(await Pref.get({key:KEY})).value;if(v){const o=JSON.parse(v);sessionStorage.ff_r='1';for(const k in o)if(k.startsWith('fateforge.'))localStorage.setItem(k,o[k]);if(has())location.reload()}}catch(e){}})()})();

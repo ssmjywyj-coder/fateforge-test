@@ -1,0 +1,29 @@
+{
+ "appId": "com.ssmjywyj.fateforge",
+ "appName": "FATE FORGE",
+ "webDir": "www",
+ "backgroundColor": "#0b1317",
+ "android": {
+  "allowMixedContent": false,
+  "backgroundColor": "#0b1317"
+ },
+ "ios": {
+  "contentInset": "never",
+  "backgroundColor": "#0b1317",
+  "scrollEnabled": false
+ },
+ "plugins": {
+  "SplashScreen": {
+   "launchShowDuration": 900,
+   "launchAutoHide": true,
+   "backgroundColor": "#0b1317",
+   "showSpinner": false,
+   "androidScaleType": "CENTER_CROP"
+  },
+  "StatusBar": {
+   "overlaysWebView": true,
+   "style": "DARK",
+   "backgroundColor": "#0b1317"
+  }
+ }
+}

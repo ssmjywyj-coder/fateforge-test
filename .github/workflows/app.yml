@@ -1,0 +1,100 @@
+name: app
+# 시험 빌드는 열쇠를 쓰지 않아요. 게임은 main에서 가져와요
+on:
+  push: {branches: [app]}
+  workflow_dispatch:
+    inputs:
+      upload: {description: "TestFlight로 올리기 (운영판으로 만들어요)", type: boolean, default: false}
+      number: {description: "올릴 때 빌드 번호 (전보다 큰 숫자)", default: "1"}
+permissions: {contents: read}
+jobs:
+  android:
+    if: ${{ !inputs.upload }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: main, path: game}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 21}
+      - run: npm ci && bash sync.sh game
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
+        env: {FF_BUILD: "${{ github.run_number }}"}
+      - run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $B/aapt2 dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package|dkVersion|^uses-permission|^application-label:"
+          ls -lh android/app/build/outputs/apk/debug/*.apk android/app/build/outputs/bundle/release/*.aab
+      - uses: actions/upload-artifact@v4
+        with: {name: fateforge-android, path: "android/app/build/outputs/**/*.a[pa][kb]", retention-days: 14}
+  ios:
+    if: ${{ !inputs.upload }}
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: main, path: game}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: npm ci && bash sync.sh game
+      - run: xcodebuild -version && xcodebuild -showsdks | grep -i "iphoneos"
+      - run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath out CODE_SIGNING_ALLOWED=NO build | tail -15
+          A=out/Build/Products/Release-iphoneos/App.app
+          test -f $A/PrivacyInfo.xcprivacy && test -f $A/public/native.js
+          for k in CFBundleIdentifier CFBundleShortVersionString MinimumOSVersion DTSDKName UIDeviceFamily; do echo "$k $(plutil -extract $k json -o - $A/Info.plist 2>/dev/null || plutil -extract $k raw $A/Info.plist)"; done; du -sh $A
+      - name: 아이폰 흉내기에서 켜 보기
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build | tail -3
+          D=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for r,l in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in l if 'iPhone' in d['name']][-1])")
+          xcrun simctl boot $D && xcrun simctl bootstatus $D
+          xcrun simctl install $D sim/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch $D com.ssmjywyj.fateforge; sleep 45; xcrun simctl io $D screenshot shot1.png; sleep 30; xcrun simctl io $D screenshot shot2.png
+          xcrun simctl spawn $D launchctl list | grep fateforge
+          for i in 1 2; do sips -Z 700 -s format jpeg -s formatOptions 45 shot$i.png --out s$i.jpg >/dev/null; echo "SHOT$i:$(base64 -i s$i.jpg | tr -d '\n')"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: fateforge-ios-shots, path: "shot*.png", retention-days: 14}
+  check:
+    if: ${{ inputs.upload }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 빈칸이 남았으면 멈춰요
+        env: {N: "${{ inputs.number }}"}
+        run: |
+          [[ "$N" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "빌드 번호는 숫자만 넣어 주세요"; exit 1; }
+          for f in privacy terms support; do test -f $f.html || { echo "$f.html 이 없어요"; exit 1; }; done
+          ! grep -nE "\[운영자 이름\]|\[문의 메일\]|\[operator name\]" privacy.html terms.html support.html
+  testflight:
+    needs: check
+    if: ${{ inputs.upload }}
+    runs-on: macos-26
+    environment: store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: main, path: game}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: npm ci && bash sync.sh game
+      - name: 서명해서 TestFlight로 올리기
+        env:
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          KID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISS: ${{ secrets.APPLE_API_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          NUM: ${{ inputs.number }}
+        run: |
+          set -o pipefail
+          test -n "$P8" && test -n "$KID" && test -n "$ISS" && test -n "$TEAM" || { echo "애플 열쇠가 아직 없어요"; exit 1; }
+          K="$RUNNER_TEMP/k.p8"; printf '%s\n' "$P8" > "$K"; trap 'rm -f "$K"' EXIT
+          A=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath out.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$NUM" "${A[@]}" archive | tail -15
+          cat > e.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TEAM</string><key>signingStyle</key><string>automatic</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath out.xcarchive -exportOptionsPlist e.plist -exportPath out "${A[@]}" | tail -15
